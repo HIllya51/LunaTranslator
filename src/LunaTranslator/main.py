@@ -125,7 +125,7 @@ def checklang():
     globalconfig["languageuse2"] = lang.code
     globalconfig["tgtlang4"] = lang.code
     if lang == Languages.Chinese:
-        globalconfig["fanyi"]["youdaodict"]["use"] = True
+        globalconfig["fanyi"]["microsoft"]["use"] = True
     else:
         globalconfig["fanyi"]["google"]["use"] = True
 

@@ -1486,12 +1486,6 @@
             "useproxy": false,
             "name": "阿里"
         },
-        "youdaodict": {
-            "use": false,
-            "useproxy": false,
-            "color": "#95a5ff",
-            "name": "有道"
-        },
         "caiyun": {
             "use": false,
             "useproxy": false,
