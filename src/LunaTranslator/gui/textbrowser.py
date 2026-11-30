@@ -287,6 +287,13 @@ class Textbrowser(QFrame):
             lambda _1: _1.showatcenter(_),
         )
 
+    def showatright(self, _):
+        self.textbrowser.showatright(_)
+        WSForEach(
+            mainuiwsoutputsave,
+            lambda _1: _1.showatright(_),
+        )
+
     def showtextareabackground(self, _):
         self.textbrowser.showtextareabackground(_)
         WSForEach(
