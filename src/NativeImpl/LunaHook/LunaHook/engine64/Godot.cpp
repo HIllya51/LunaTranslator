@@ -37,9 +37,7 @@ bool InsertGodotHook_X64()
 		HookParam myhp;
 		myhp.address = addr;
 
-		myhp.type = USING_STRING | CODEC_UTF16 | NO_CONTEXT; // /HQ 不使用上下文区分 把所有线程的文本都提取
-		// myhp.padding = 0xc;//[esp+4]+padding
-		//  data_offset
+		myhp.type = USING_STRING | CODEC_UTF16 | NO_CONTEXT;
 		myhp.offset = regoffset(rax);
 		myhp.text_fun = [](hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
 		{
@@ -58,19 +56,15 @@ bool InsertGodotHook_X64()
 bool InsertGodotHook2_X64()
 {
 
-	/*
-	 * Sample games:
-	 * https://vndb.org/r109138
-	 */
-	const BYTE bytes[] = {
-		0x48, 0x8B, 0x94, 0x24, XX4, // mov rdx,[rsp+000001C0]	<- hook here
-		0x4C, 0x89, 0xE1,			 // mov rcx,r12
-		0xE8, XX4,					 // call NULL-Windows.exe+D150
-		0x49, 0x8B, 0x06,			 // mov rax,[r14]
-		0x48, 0x85, 0xC0,			 // test rax,rax
-		0x0F, 0x85, XX4				 // jne NULL-Windows.exe+A359D4
+	// https://vndb.org/r109138
 
-	};
+	const BYTE bytes[] = {
+		0x48, 0x8B, 0x94, 0x24, XX4,
+		0x4C, 0x89, 0xE1,
+		0xE8, XX4,
+		0x49, 0x8B, 0x06,
+		0x48, 0x85, 0xC0,
+		0x0F, 0x85, XX4};
 
 	ULONG64 range = min(processStopAddress - processStartAddress, X64_MAX_REL_ADDR);
 	for (auto addr : Util::SearchMemory(bytes, sizeof(bytes), PAGE_EXECUTE, processStartAddress, processStartAddress + range))
@@ -84,9 +78,78 @@ bool InsertGodotHook2_X64()
 
 	return false;
 }
+
+static void Godot4StringTextFun(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
+{
+	static std::mutex lock;
+	static std::map<uintptr_t, std::u32string> godot4StreamLast;
+	auto pText = *(uintptr_t *)context->r8;
+	if (!pText)
+		return;
+	auto len = *(uintptr_t *)(pText - 8);
+	if (!len || len > TEXT_BUFFER_SIZE / 4)
+		return;
+	std::u32string_view str = std::u32string_view((char32_t *)pText, len);
+	std::u32string ss;
+	for (auto c : str)
+	{
+		switch (c)
+		{
+		case 0x200B:
+		case 0x200C:
+		case 0x200D:
+		case 0x200E:
+		case 0x200F:
+		case 0x2060:
+		case 0x2061:
+		case 0x2062:
+		case 0x2063:
+		case 0x2064:
+		case 0xFEFF:
+		case 0x2028:
+		case 0x2029:
+			continue;
+		}
+		if (c < 0x20)
+			continue;
+		ss.push_back(c);
+	}
+	if (ss.empty())
+		return;
+	std::lock_guard<std::mutex> _(lock);
+	auto &last = godot4StreamLast[context->retaddr];
+	if (startWith(last, ss))
+	{
+		return;
+	}
+	last = ss;
+	buffer->from(ss);
+}
+
+bool InsertGodot4TextServerHook()
+{
+	char sig[] = "TextServerAdvanced::_shaped_text_add_string";
+	uintptr_t strAddr = MemDbg::findBytes(sig, strlen(sig), processStartAddress, processStopAddress);
+	if (!strAddr)
+		return false;
+	auto lea = MemDbg::find_leaorpush_addr(strAddr, processStartAddress, processStopAddress);
+	if (!lea)
+		return false;
+	auto entry = MemDbg::findEnclosingAlignedFunction(lea, 0x1000);
+	if (!entry)
+		return false;
+	HookParam hp;
+	hp.address = entry;
+	hp.offset = regoffset(r8);
+	hp.type = USING_STRING | CODEC_UTF32 | FULL_STRING | NO_CONTEXT;
+	hp.text_fun = Godot4StringTextFun;
+	return NewHook(hp, sig);
+}
+
 bool Godot::attach_function()
 {
 	auto _ = InsertGodotHook_X64();
 	_ = InsertGodotHook2_X64() || _;
+	_ = InsertGodot4TextServerHook() || _;
 	return _ | _shaped_text_add_string();
 }

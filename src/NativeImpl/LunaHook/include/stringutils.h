@@ -82,6 +82,7 @@ std::vector<std::string> strSplit(const std::string &s, const std::string &delim
 std::vector<std::wstring> strSplit(const std::wstring &s, const std::wstring &delim);
 bool startWith(const std::string_view &s, const std::string_view &s2);
 bool startWith(const std::wstring_view &s, const std::wstring_view &s2);
+bool startWith(const std::u32string_view &s, const std::u32string_view &s2);
 
 bool endWith(const std::string_view &s, const std::string_view &s2);
 bool endWith(const std::wstring_view &s, const std::wstring_view &s2);
