@@ -42,6 +42,7 @@ class webview_common(dataget):
         self.showhidetranslate(globalconfig.get("showfanyi", True))
         self.showhidename(globalconfig.get("showfanyisource", False))
         self.showatcenter(globalconfig.get("showatcenter", True))
+        self.showatright(globalconfig.get("showatright", False))
         self.showtextareabackground(ui_settings.get("text_area_background", False))
         self.setTextAreaBackStyle()
         self.showhideclick()
@@ -85,6 +86,9 @@ class webview_common(dataget):
 
     def showatcenter(self, show):
         self.debugeval("showatcenter({})".format(int(show)))
+
+    def showatright(self, show):
+        self.debugeval("showatright({})".format(int(show)))
 
     def showtextareabackground(self, show):
         self.debugeval("showtextareabackground({})".format(int(show)))

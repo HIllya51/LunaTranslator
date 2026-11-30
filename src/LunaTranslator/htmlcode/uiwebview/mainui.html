@@ -446,6 +446,7 @@
 </style>
 <style id="maybeshowclick">
 </style>
+<style id="maybeshowatright"></style>
 <style id="maybeshowatcenter"></style>
 <style id="styleforfont"></style>
 <style id="textstylecontrol"></style>
@@ -545,6 +546,14 @@
     function showatcenter(center) {
         let css = ['', '.centercontrol{ text-align: center; }'][center]
         document.getElementById('maybeshowatcenter').innerHTML = css;
+        drawBackgrounds()
+        safe_calllunaheightchange()
+    }
+    function showatright(right) {
+        // 非居中时的对齐（居左/居右）。此 style 在 maybeshowatcenter 之前：
+        // 居中开启时后声明的 center 规则覆盖之
+        let css = ['', '.centercontrol{ text-align: right; }'][right]
+        document.getElementById('maybeshowatright').innerHTML = css;
         drawBackgrounds()
         safe_calllunaheightchange()
     }

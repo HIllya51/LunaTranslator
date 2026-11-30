@@ -612,19 +612,42 @@ def xianshigrid_style(self):
             [(functools.partial(Spacesetting, self, True), 0)],
         ),
     )
+    # 居中显示：折叠条上的开关；内部是“非居中时”的 居左/居右
+    # 文字切换器（showatright：False=居左 True=居右）
+    lrswitch = QWidget()
+    _lrlay = QHBoxLayout(lrswitch)
+    _lrlay.setContentsMargins(0, 0, 0, 0)
+    _lrlay.setSpacing(0)
+    _group = QButtonGroup(lrswitch)
+    _group.setExclusive(True)
+    for _i, _text in enumerate(("居左", "居右")):
+        _btn = LPushButton(_text)
+        _btn.setCheckable(True)
+        _group.addButton(_btn, _i)
+        _lrlay.addWidget(_btn)
+    _group.button(1 if globalconfig.get("showatright", False) else 0).setChecked(True)
+
+    def __setshowatright(_i):
+        globalconfig["showatright"] = bool(_i)
+        gobject.base.translation_ui.translate_text.showatright(bool(_i))
+
+    _group.idClicked.connect(__setshowatright)
+
     textgrid = [
         [yuanwen],
         [yiwen],
         [
             (
-                makecardrow(
+                makeexpander(
                     "居中显示",
-                    D_getsimpleswitch(
+                    trailing=D_getsimpleswitch(
                         globalconfig,
                         "showatcenter",
                         callback=gobject.base.translation_ui.translate_text.showatcenter,
                         default=True,
                     ),
+                    content=getboxwidget([1, lrswitch]),
+                    pad=True,
                 ),
                 0,
             )
