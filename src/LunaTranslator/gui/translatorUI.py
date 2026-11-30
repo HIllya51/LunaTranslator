@@ -15,7 +15,7 @@ from myutils.config import (
     translatorsetting,
 )
 from textio.textsource.texthook import texthook
-from textio.textsource.ocrtext import ocrtext
+from textio.textsource.ocrtext import ocrtext, ocrbox
 from gui.setting.about import get_about_info
 from myutils.magpie_builtin import MagpieBuiltin, AdapterService
 from myutils.ocrutil import ocr_run, imageCut
@@ -66,6 +66,8 @@ class TranslatorWindow(resizableframeless):
     showhide_signal = pyqtSignal()
     clear_signal_1 = pyqtSignal()
     clear_text_signal = pyqtSignal()
+    ocr_empty_clear_signal = pyqtSignal(object, object)
+    ocr_error_signal = pyqtSignal(str)
     bindcropwindow_signal = pyqtSignal()
     fullsgame_signal = pyqtSignal(bool)
     quitf_signal = pyqtSignal()
@@ -216,13 +218,13 @@ class TranslatorWindow(resizableframeless):
             is_auto_run=is_auto_run,
         )
 
-    def showstatus(self, res, t: TextType, klass=None):
+    def showstatus(self, res, t: TextType, klass=None, keep_text=False):
         if t == TextType.Info:
             color = SpecialColor.RawTextColor
             clear = True
         elif t == TextType.Error_origin:
             color = SpecialColor.ErrorColor
-            clear = True
+            clear = not keep_text
         elif t == TextType.Error_translator:
             color = SpecialColor.ErrorColor
             clear = False
@@ -668,6 +670,7 @@ class TranslatorWindow(resizableframeless):
                 ),
             ),
             ("reset_TS_status", buttonfunctions(clicked=gobject.base.prepare)),
+            ("clear_all_text", self.clear_text_signal.emit),
         )
 
         results = []
@@ -877,6 +880,12 @@ class TranslatorWindow(resizableframeless):
             lambda: tryprint(gobject.base.textsource.clearrange)()
         )
         self.clear_text_signal.connect(self.cleartextarea)
+        self.ocr_error_signal.connect(functools.partial(self.showstatus, t=TextType.Error_origin, keep_text=True))
+        # Only the OCR polling thread emits this signal. Finish the clear
+        # before its next reading can re-submit the same sentence.
+        self.ocr_empty_clear_signal.connect(
+            self.clear_empty_ocr, Qt.ConnectionType.BlockingQueuedConnection
+        )
         self.bindcropwindow_signal.connect(
             functools.partial(NativeUtils.mouseselectwindow, self.bindcropwindowcallback)
         )
@@ -1499,9 +1508,24 @@ class TranslatorWindow(resizableframeless):
             windows.SWP_NOMOVE | windows.SWP_NOZORDER | windows.SWP_NOACTIVATE,
         )
 
-    def cleartextarea(self):
+    def clear_empty_ocr(self, source, signature):
+        if (source is gobject.base.textsource and not source.ending
+                and source.isautorunning and not source._pause_state
+                and globalconfig.get("ocr_clear_on_empty", False)
+                and not globalconfig.get("ocr_translation_overlay", False)
+                and signature == gobject.base.currentsignature):
+            source._had_main_text = False
+            self.cleartextarea(reset_dedupe=True)
+
+    def cleartextarea(self, reset_dedupe=False):
+        gobject.base.text_clear_generation += 1
+        gobject.base.currentsignature = uuid.uuid4()
         self.translate_text.clear(False)
         gobject.base.currenttext = ""
+        if reset_dedupe:
+            gobject.base.currenttext_raw = ""
+            return
+        ocrbox.close_all()
         if gobject.base.textsource:
             tryprint(gobject.base.textsource.onclear)()
 

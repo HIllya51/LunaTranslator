@@ -612,18 +612,23 @@ def xianshigrid_style(self):
             [(functools.partial(Spacesetting, self, True), 0)],
         ),
     )
+
+    def change_alignment(mode):
+        globalconfig["showatcenter"] = mode == 1
+        gobject.base.translation_ui.translate_text.showatcenter(mode)
+
     textgrid = [
         [yuanwen],
         [yiwen],
         [
             (
                 makecardrow(
-                    "居中显示",
-                    D_getsimpleswitch(
+                    "对齐方式",
+                    D_getsimplecombobox(
+                        ["左对齐", "居中", "右对齐"],
                         globalconfig,
-                        "showatcenter",
-                        callback=gobject.base.translation_ui.translate_text.showatcenter,
-                        default=True,
+                        "textalignment",
+                        callback=change_alignment,
                     ),
                 ),
                 0,

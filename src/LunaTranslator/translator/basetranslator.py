@@ -48,6 +48,7 @@ class GptTextWithDict:
         self.parsedtext = parsedtext
         self.dictionary = GptDict(dictionary)
         self.rawtext = rawtext
+        self.ocr_shared_context = ()
 
     def __repr__(self):
         return self.__str__()
@@ -98,6 +99,8 @@ def timeoutfunction(func, checktutukufunction=None):
 
 
 class basetrans(commonbase):
+    supports_ocr_shared_context = False
+
     def langmap(self):
         # The mapping between standard language code and API language code, if not declared, defaults to using standard language code.
         # But the exception is cht. If api support cht, if must be explicitly declared the support of cht, otherwise it will translate to chs and then convert to cht.
@@ -285,6 +288,8 @@ class basetrans(commonbase):
             cache_use = contentsolved.rawtext
             if contentsolved.dictionary:
                 cache_use = str((contentsolved, contentsolved.dictionary))
+            if contentsolved.ocr_shared_context:
+                cache_use = (cache_use, contentsolved.ocr_shared_context)
             TS_use = contentsolved
         else:
             cache_use = TS_use = contentsolved
@@ -374,6 +379,9 @@ class basetrans(commonbase):
                     contentsolved = self.__parse_gpt_dict(
                         contentsolved, optimization_params
                     )
+                    if self.supports_ocr_shared_context:
+                        source = getattr(waitforresultcallback, "source", None)
+                        contentsolved.ocr_shared_context = getattr(source, "ocr_shared_context", ())
 
                 func = functools.partial(
                     self.translate_and_collect,

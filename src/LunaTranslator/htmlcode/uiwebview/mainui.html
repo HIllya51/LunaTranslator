@@ -543,8 +543,8 @@
         document.getElementById('bg-layer').style.display = show ? '' : 'none'
     }
     function showatcenter(center) {
-        let css = ['', '.centercontrol{ text-align: center; }'][center]
-        document.getElementById('maybeshowatcenter').innerHTML = css;
+        const alignment = ['left', 'center', 'right'][center]
+        document.getElementById('maybeshowatcenter').textContent = '.centercontrol{ text-align: ' + alignment + '; }';
         drawBackgrounds()
         safe_calllunaheightchange()
     }

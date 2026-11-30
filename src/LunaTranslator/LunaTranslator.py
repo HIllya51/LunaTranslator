@@ -317,6 +317,7 @@ class BASEOBJECT(QObject):
         self.latest_is_origin = True
         self.refresh_on_get_trans_signature = 0
         self.currentsignature = None
+        self.text_clear_generation = 0
         self.isrunning = True
         self.solvegottextlock = threading.Lock()
         self.gettranslatelock = threading.Lock()
@@ -533,10 +534,13 @@ class BASEOBJECT(QObject):
 
     def displayinfomessage(self, text, infotype):
         if infotype == "<notrans>":
+            if hasattr(text, "ocr_overlay_context") and not overlay_source_is_current(text):
+                return
             overlay_live = overlay_source_displays(text)
             route_overlay_translation(text, "ocr", text)
             if not overlay_live:  # 原地显示时主窗口不显示
-                self.translation_ui.displayres.emit(
+                self._display_before_clear(
+                    self.text_clear_generation, self.translation_ui.displayres,
                     dict(
                         color=SpecialColor.RawTextColor,
                         res=text,
@@ -598,6 +602,9 @@ class BASEOBJECT(QObject):
             sources = getattr(text, "ocr_region_sources", None)
             requests = sources if sources and waitforresultcallback is None else (text,)
             for region_text in requests:
+                if (waitforresultcallback is None and hasattr(region_text, "ocr_overlay_context")
+                        and not overlay_source_is_current(region_text)):
+                    continue
                 if getattr(region_text, "ocr_direct_translation", False):
                     self.displayinfomessage(region_text, "<notrans>")
                     continue
@@ -617,14 +624,23 @@ class BASEOBJECT(QObject):
                 if waitforresultcallback and not succ:
                     waitforresultcallback(TranslateResult())
 
-    def __erroroutput(self, klass, erroroutput, _showrawfunction, e, t):
+    def _display_before_clear(self, generation, signal, *args):
+        # Recheck on the GUI thread: a streaming fragment can already be in
+        # Qt's event queue when the user clicks Clear.
+        def display():
+            if generation == self.text_clear_generation:
+                signal.emit(*args)
+
+        self.safeinvokefunction.emit(display)
+
+    def __erroroutput(self, generation, klass, erroroutput, _showrawfunction, e, t):
 
         if erroroutput:
             return erroroutput(TranslateError(klass, e))
         if klass:
             e = _TR(dynamicapiname(klass)) + ": " + e
         self._delayshowraw(_showrawfunction)
-        self.translation_ui.displaystatusklass.emit(e, t, klass)
+        self._display_before_clear(generation, self.translation_ui.displaystatusklass, e, t, klass)
 
     def textgetmethod_1(
         self,
@@ -651,6 +667,7 @@ class BASEOBJECT(QObject):
             and _same_ocr_source(text, self.currenttext_raw)
         ):
             return
+        generation = self.text_clear_generation
         origin = text
         # 原地显示翻译：本条文本的译文走 OCR 覆盖层，主窗口不再显示
         # 原文/译文（TTS、输出、历史、翻译记录不受影响）。全局开关或
@@ -660,7 +677,7 @@ class BASEOBJECT(QObject):
             candidate = self.currenttext_raw if isRefresh else origin
             if overlay_source_displays(candidate):
                 ocr_overlay_source = candidate
-        __erroroutput = functools.partial(self.__erroroutput, None, erroroutput, None)
+        __erroroutput = functools.partial(self.__erroroutput, generation, None, erroroutput, None)
         currentsignature = uuid.uuid4() if not isRefresh else self.currentsignature
         try:
             text = POSTSOLVE(
@@ -678,6 +695,8 @@ class BASEOBJECT(QObject):
             __erroroutput(stringfyerror(e), TextType.Error_origin)
             return
 
+        if waitforresultcallback is None and generation != self.text_clear_generation:
+            return
         if (
             is_auto_run
             and text == self.currenttext
@@ -695,7 +714,8 @@ class BASEOBJECT(QObject):
                 text = text[: globalconfig["maxlength"]] + "……"
 
             if ocr_overlay_source is None:
-                self.translation_ui.displayraw1.emit(
+                self._display_before_clear(
+                    generation, self.translation_ui.displayraw1,
                     text, updateTranslate, is_auto_run
                 )
             if statusok and not isRefresh:
@@ -718,7 +738,7 @@ class BASEOBJECT(QObject):
 
             if ocr_overlay_source is None:
                 _showrawfunction_unsafe = functools.partial(
-                    self.translation_ui.displayraw1.emit,
+                    self._display_before_clear, generation, self.translation_ui.displayraw1,
                     text,
                     updateTranslate,
                     is_auto_run,
@@ -817,7 +837,7 @@ class BASEOBJECT(QObject):
             and ocr_overlay_source is None  # 原地显示时主窗口不显示
         ):
             _showrawfunction = functools.partial(
-                self._delaypreparefixrank, _showrawfunction, real_fix_rank, is_auto_run
+                self._delaypreparefixrank, generation, _showrawfunction, real_fix_rank, is_auto_run
             )
         if not (updateTranslate or globalconfig.get("refresh_on_get_trans", False)):
             _showrawfunction()
@@ -830,6 +850,7 @@ class BASEOBJECT(QObject):
             else:
                 _colork = "premt"
             self.create_translate_task(
+                generation,
                 currentsignature,
                 usefultranslators,
                 _colork,
@@ -856,7 +877,7 @@ class BASEOBJECT(QObject):
                 return _.get("gpt_dict_origin")
         return text_solved
 
-    def _delaypreparefixrank(self, _showrawfunction, real_fix_rank, is_auto_run):
+    def _delaypreparefixrank(self, generation, _showrawfunction, real_fix_rank, is_auto_run):
         _showrawfunction()
         for engine in real_fix_rank:
             if engine not in globalconfig["fanyi"]:
@@ -869,10 +890,11 @@ class BASEOBJECT(QObject):
                 klass=engine,
                 is_auto_run=is_auto_run,
             )
-            self.translation_ui.displayres.emit(displayreskwargs)
+            self._display_before_clear(generation, self.translation_ui.displayres, displayreskwargs)
 
     def create_translate_task(
         self,
+        generation,
         currentsignature,
         usefultranslators,
         engine,
@@ -890,6 +912,7 @@ class BASEOBJECT(QObject):
     ):
         callback = partial(
             self.GetTranslationCallback,
+            generation,
             usefultranslators,
             waitforresultcallback,
             engine,
@@ -941,6 +964,7 @@ class BASEOBJECT(QObject):
 
     def GetTranslationCallback(
         self,
+        generation,
         usefultranslators: set,
         waitforresultcallback,
         classname,
@@ -959,6 +983,9 @@ class BASEOBJECT(QObject):
     ):
         with self.gettranslatelock:
             usefultranslators.discard(classname)
+            if (waitforresultcallback is None and ocr_overlay_source is None
+                    and generation != self.text_clear_generation):
+                return
             if ocr_overlay_source is not None and not overlay_source_is_current(
                 ocr_overlay_source
             ):
@@ -974,7 +1001,7 @@ class BASEOBJECT(QObject):
                     # 原地显示（多块派发时非末块的迟到错误）也要在
                     # 主窗口报出来，不能静默丢弃
                     self.__erroroutput(
-                        classname, erroroutput, _showrawfunction,
+                        generation, classname, erroroutput, _showrawfunction,
                         res, TextType.Error_translator,
                     )
                     return
@@ -993,7 +1020,7 @@ class BASEOBJECT(QObject):
                 self.__safecallback, waitforresultcallback, classname
             )
             __erroroutput = functools.partial(
-                self.__erroroutput, classname, erroroutput, _showrawfunction
+                self.__erroroutput, generation, classname, erroroutput, _showrawfunction
             )
             if iserror:
                 if erroroutput or (currentsignature == self.currentsignature):
@@ -1031,7 +1058,7 @@ class BASEOBJECT(QObject):
                     klass=classname,
                     is_auto_run=is_auto_run,
                 )
-                self.translation_ui.displayres.emit(displayreskwargs)
+                self._display_before_clear(generation, self.translation_ui.displayres, displayreskwargs)
             if iter_res_status in (0, 2):  # 0为普通，1为iter，2为iter终止
 
                 if statusok:

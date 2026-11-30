@@ -364,6 +364,7 @@ def syncconfig(config1, default, drop=False, deep=0):
                 config1.pop(key)
 
 
+globalconfig.setdefault("textalignment", 1 if globalconfig.get("showatcenter", True) else 0)
 syncconfig(globalconfig, defaultglobalconfig)
 syncconfig(transerrorfixdictconfig, defaulterrorfix)
 

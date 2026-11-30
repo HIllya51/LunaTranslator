@@ -544,12 +544,16 @@ class rangeadjust(Mainw):
         GUI 线程；rects 为各块 box4，None = 无坐标退回整框绘制）。"""
         self.overlaylayoutsignal.emit((revision, rects))
 
-    def invalidate_overlay(self):
+    def clear_overlay_keep_source(self):
         with self.ocr_source_lock:
-            self._ocr_overlay_original = None
             self._ocr_overlay_revision += 1
             self.overlaytranslationsignal.emit(
                 (self._ocr_overlay_revision, None, "", None))
+
+    def invalidate_overlay(self):
+        with self.ocr_source_lock:
+            self._ocr_overlay_original = None
+            self.clear_overlay_keep_source()
 
     def _set_ocr_rect(self, rect):
         with self.ocr_source_lock:

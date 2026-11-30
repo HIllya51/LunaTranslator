@@ -2,7 +2,7 @@ import time, json, os
 from myutils.config import globalconfig
 from myutils.utils import checkmd5reloadmodule, parsekeystringtomodvkcode
 import NativeUtils, windows
-from gui.rangeselect import rangeadjust
+from gui.rangeselect import rangeadjust, _all_rangeadjusts
 from gui.ocrtranslationoverlay import (
     OCRRegionText,
     OCRRegionBatch,
@@ -18,6 +18,9 @@ from textio.textsource.textsourcebase import basetext
 from ocrengines.baseocrclass import OCRResultParsed
 from CVUtils import cvMat
 from traceback import print_exc
+
+
+_OCR_EMPTY = object()
 
 
 def _hwnd_imageCut(hwnd, rectX: QRect, curr=-1):
@@ -157,6 +160,14 @@ def _flatten_overlay_sources(result):
     return [source]
 
 
+def _reference_texts(result):
+    if result is None or result.error:
+        return ()
+    if result.result.hasboxs and not result.result.isocrtranslate:
+        return [block.text for block in result.result.blocks if block.text]
+    return (result.textonly,)
+
+
 class rangemanger:
     def __init__(self, ref: "ocrtext", ranges: "list[rangemanger]"):
         self.ref = ref
@@ -168,6 +179,11 @@ class rangemanger:
         self.lastocrtime: float = 0
         self.savelasttext: str = None
         self._last_capture_rect = None
+        self.empty_readings = 0
+        self.cleared_text = None
+        self.last_result = None
+        self.last_reading = None
+        self.last_error = None
 
     def __del__(self):
         self.range_ui.closesignal.emit()
@@ -217,6 +233,7 @@ class rangemanger:
                     and not result.error
                 ),
             )
+            self.last_result = result
             return result
 
     def getresmanual(self, img=None):
@@ -226,9 +243,16 @@ class rangemanger:
         if snapshot != self.range_ui.capture_snapshot():
             return
         result = ocr_run(img)
-        return self._commit_ocr_result(result, snapshot, img)
+        with self.range_ui.ocr_source_lock:
+            committed = self._commit_ocr_result(result, snapshot, img)
+            if committed is not None:
+                self.last_reading = result
+                self.last_error = None
+                self.empty_readings = 0
+                self.cleared_text = None
+            return committed
 
-    def getresauto(self):
+    def getresauto(self, triggered=False, peers=None):
         snapshot, imgr = self._capture_region()
         if snapshot is None:
             return
@@ -242,7 +266,15 @@ class rangemanger:
             ok = True
             analysis_image = None
             recorded_image = self.savelastrecimg
-            if globalconfig.get("ocr_auto_method_v2", "period") == "analysis":
+            clear_on_empty = globalconfig.get("ocr_clear_on_empty", False)
+            confirmations = globalconfig.get("ocr_clear_on_empty_count", 1)
+            if self._last_capture_rect != snapshot.rect:
+                self.cleared_text = None
+                self.empty_readings = 0
+            elif not clear_on_empty:
+                self.empty_readings = 0
+            method = "trigger" if triggered else globalconfig.get("ocr_auto_method_v2", "period")
+            if method == "analysis":
                 imgr1 = cvMat(imgr)
                 analysis_image = imgr1
                 image_score = imgr1.MSSIM(self.savelastimg)
@@ -253,13 +285,16 @@ class rangemanger:
                     if (
                         image_score2 > globalconfig.get("ocr_diff_sim_v2", 0.95)
                         and not reset
+                        and not (0 < self.empty_readings < confirmations)
                     ):
                         ok = False
+                        if peers is not None:
+                            peers.extend(_reference_texts(self.last_reading))
                     else:
                         recorded_image = imgr1
                 else:
                     ok = False
-            elif globalconfig.get("ocr_auto_method_v2", "period") == "period":
+            elif method == "period":
                 ok = reset or time.time() - self.lastocrtime > globalconfig.get(
                     "ocr_interval", 1.5
                 )
@@ -272,23 +307,62 @@ class rangemanger:
         with self.range_ui.ocr_source_lock:
             if snapshot != self.range_ui.capture_snapshot():
                 return
+            if self.ref.ending or self.ref._pause_state or not self.ref.isautorunning:
+                return
             if analysis_image is not None:
                 self.savelastimg = analysis_image
                 self.savelastrecimg = recorded_image
-            t = result.textonly
-            overlay_enabled = globalconfig.get("ocr_translation_overlay", False)
-            overlay_reset = (
-                overlay_enabled and self.range_ui._ocr_overlay_original is None
-            )
-            sim = NativeUtils.distance(self.savelasttext, t)
-            if overlay_enabled and (result.error or not t):
-                return self._commit_ocr_result(result, snapshot)
-            if sim < globalconfig.get("ocr_text_diff", 3) and not overlay_reset:
-                self.lastocrtime = time.time()
-                self.savelasttext = t
+            self.last_reading = result
+            accepted = self._accept_auto_result(result, snapshot, imgr if triggered else None)
+            if accepted is None and peers is not None:
+                # A below-threshold edit can still change a sibling's context
+                # (e.g. a one-character change to a speaker name).
+                peers.extend(_reference_texts(result))
+            return accepted
+
+    def _accept_auto_result(self, result, snapshot, trigger_image):
+        text = result.textonly
+        clear_on_empty = globalconfig.get("ocr_clear_on_empty", False)
+        overlay = globalconfig.get("ocr_translation_overlay", False)
+        self.lastocrtime = time.time()
+        force = trigger_image is not None or (overlay and self.range_ui._ocr_overlay_original is None)
+        if clear_on_empty:
+            if result.error:
+                self.empty_readings = 0
+                if result.error == self.last_error:
+                    return
+                self.last_error = result.error
+                # A failed reading has no information about what's visible.
+                # Report it without invalidating the last successful overlay.
+                return result
+            empty = not text.strip()
+            self.empty_readings = self.empty_readings + 1 if empty else 0
+            count = globalconfig.get("ocr_clear_on_empty_count", 1)
+            if empty and self.empty_readings < count:
+                # Keep the old subtitle until we have enough actual OCR readings.
                 self._last_capture_rect = snapshot.rect
                 return
-            return self._commit_ocr_result(result, snapshot)
+            if (empty and self.empty_readings > count
+                    and self.range_ui._ocr_overlay_original == text):
+                return
+            force = force or empty or not (self.savelasttext or "").strip()
+        self.last_error = None
+        if self.cleared_text is not None and not result.error:
+            if self.cleared_text == text:
+                return
+            self.cleared_text = None
+            force = True
+        if not force and not (overlay and (result.error or not text)):
+            if NativeUtils.distance(self.savelasttext, text) < globalconfig.get("ocr_text_diff", 3):
+                self.savelasttext = text
+                self._last_capture_rect = snapshot.rect
+                return
+        return self._commit_ocr_result(result, snapshot, trigger_image)
+
+    def confirmed_empty(self, count):
+        with self.range_ui.ocr_source_lock:
+            original = self.range_ui._ocr_overlay_original
+            return self.empty_readings >= count and original is not None and not original.strip()
 
     def waitforstable(self):
         snapshot, imgr = self._capture_region()
@@ -378,12 +452,20 @@ class ocrbox(rangeadjust):
         return False
 
     def closebox(self):
+        if self._closing:
+            return
         self._closing = True
         try:
             self.invalidate_overlay()
             self.close()
         finally:
             self.deleteLater()
+
+    @classmethod
+    def close_all(cls):
+        for window in list(_all_rangeadjusts):
+            if isinstance(window, cls):
+                window.closebox()
 
     def mousePressEvent(self, e):
         # 任意键一碰即关（不进入父类的拖动逻辑）
@@ -397,10 +479,18 @@ class ocrtext(basetext):
     def init(self):
         self.hwnd = None
         self._pause_state = False
+        self._had_main_text = False
         self._overlay_enabled = globalconfig.get("ocr_translation_overlay", False)
         threader(ocr_init)()
         self.ranges: "list[rangemanger]" = []
         self.gettextthread()
+
+    def onclear(self):
+        self._had_main_text = False
+        for region in list(self.ranges):
+            with region.range_ui.ocr_source_lock:
+                region.cleared_text = region.savelasttext
+                region.range_ui.clear_overlay_keep_source()
 
     def clearrange(self):
         self.ranges.clear()
@@ -528,18 +618,27 @@ class ocrtext(basetext):
                         if self.waitforstablex():
                             break
                         time.sleep(0.1)
-                    t = self.getallres(False)
-                    if t:
-                        self.dispatchtext(t)
+                    self._poll(triggered=True)
                 time.sleep(0.01)
             else:
                 laststate = tuple(
                     (0 for _ in range(len(globalconfig["ocr_trigger_events"])))
                 )
-                t = self.getallres(True)
-                if t:
-                    self.dispatchtext(t)
+                self._poll()
                 time.sleep(0.1)
+
+    def _poll(self, triggered=False):
+        if self.ending or self._pause_state or not self.isautorunning:
+            return
+        generation = gobject.base.text_clear_generation
+        signature = gobject.base.currentsignature
+        t = self.getallres(True, triggered=triggered)
+        if generation != gobject.base.text_clear_generation:
+            return
+        if t is _OCR_EMPTY:
+            gobject.base.translation_ui.ocr_empty_clear_signal.emit(self, signature)
+        elif t and not self._pause_state:
+            self.dispatchtext(t)
 
     def waitforstablex(self):
         for range_ui in self.getuseranges():
@@ -553,19 +652,19 @@ class ocrtext(basetext):
                 return [r]
         return self.ranges
 
-    def getallres(self, auto, region=None, img=None):
+    def getallres(self, auto, region=None, img=None, triggered=False):
         if region is not None and (self.ending or region not in self.ranges):
             return
         __text: "list[OCRResultParsed]" = []
-        recognized_ranges = []
         active_ranges = [region] if region is not None else list(self.getuseranges())
         independent = len(active_ranges) > 1 and globalconfig.get(
             "ocr_translation_overlay", False
         )
+        peers = [] if independent and globalconfig.get("ocr_region_shared_context", False) else None
         for r in active_ranges:
 
             if auto:
-                _ = r.getresauto()
+                _ = r.getresauto(triggered, peers)
             else:
                 # img：框选触发图，只给对应区域的首次识别用
                 _ = r.getresmanual(img if r is region else None)
@@ -573,17 +672,33 @@ class ocrtext(basetext):
                 return
             if _ is None:
                 continue
-            if globalconfig.get(
-                "ocr_translation_overlay", False
-            ) and not overlay_source_is_current(_.ocr_overlay_source):
-                continue
             if _.error:
-                _.displayerror()
+                if auto and globalconfig.get("ocr_clear_on_empty", False):
+                    gobject.base.translation_ui.ocr_error_signal.emit(_.errorstring())
+                else:
+                    _.displayerror()
                 if independent:
                     continue
                 return
+            if not overlay_source_is_current(_.ocr_overlay_source):
+                continue
             __text.append(_)
-            recognized_ranges.append(r.range_ui)
+            if peers is not None and _.textonly.strip():
+                peers.extend(_flatten_overlay_sources(_))
+        if (auto and not globalconfig.get("ocr_translation_overlay", False)
+                and globalconfig.get("ocr_clear_on_empty", False)):
+            needed = globalconfig.get("ocr_clear_on_empty_count", 1)
+            if self._had_main_text and active_ranges and all(r.confirmed_empty(needed) for r in active_ranges):
+                return _OCR_EMPTY
+            if __text:
+                # Unchanged regions may have skipped OCR during this poll.
+                latest = (r.last_result for r in active_ranges)
+                __text = [
+                    result for result in latest
+                    if result is not None and not result.error
+                    and overlay_source_is_current(result.ocr_overlay_source)
+                    and result.textonly.strip()
+                ]
         if not __text:
             return
         text = "\n".join(_.textonly for _ in __text)
@@ -591,18 +706,23 @@ class ocrtext(basetext):
             sources = []
             for result in __text:
                 # 块级来源（原地按位置绘制）：展开为各块独立翻译
-                sources.extend(_flatten_overlay_sources(result))
-            return OCRRegionBatch(sources) if sources else None
+                if result.textonly.strip():
+                    sources.extend(_flatten_overlay_sources(result))
+            if not sources:
+                return
+            return OCRRegionBatch(sources, peers)
         if (
             globalconfig.get("ocr_translation_overlay", False)
             and len(active_ranges) == 1
-            and len(recognized_ranges) == 1
         ):
             # 块级来源（原地按位置绘制）：各块独立翻译
             sources = _flatten_overlay_sources(__text[0])
             if sources:
                 return OCRRegionBatch(sources)
             return
+        if not text.strip():
+            return
+        self._had_main_text = True
         if __text[0].result.isocrtranslate:
             gobject.base.displayinfomessage(text, "<notrans>")
         else:

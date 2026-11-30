@@ -50,8 +50,10 @@ def count_words_mixed(text: str) -> int:
 
 
 class basetext:
+    def leaveone(self):
+        pass
 
-    def gettextonce(self):
+    def gettext(self):
         return None
 
     def init(self): ...

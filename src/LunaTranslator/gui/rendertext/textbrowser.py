@@ -526,7 +526,7 @@ class TextBrowser(QWidget, dataget):
         self.searchmasklabels_clicked2: "list[Qlabel_c]" = []
         self.searchmasklabels_clicked_num = 0
         self.searchmasklabels: "list[FenciQLabel]" = []
-        self.showatcenterflag = globalconfig.get("showatcenter", True)
+        self.showatcenterflag = globalconfig["textalignment"]
         self.yinyinglabels: "list[base]" = []
         self.yinyinglabels_idx = 0
 
@@ -1028,8 +1028,9 @@ class TextBrowser(QWidget, dataget):
             self.addsearchwordmask(tag, _tagstart)
         self.cleared = False
 
-    def _getqalignment(self, atcenter):
-        return Qt.AlignmentFlag.AlignCenter if atcenter else Qt.AlignmentFlag.AlignLeft
+    def _getqalignment(self, mode):
+        return (Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignCenter,
+                Qt.AlignmentFlag.AlignRight)[mode]
 
     def _textbrowser_append(
         self, texttype: TextType, text: str, tag: list, color: ColorControl, klass: str

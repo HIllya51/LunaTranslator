@@ -272,6 +272,8 @@ def createheaders(apitype: APIType, curkey: str, maybeuse: dict, proxy, extra):
 
 
 class gptcommon(basetrans):
+    supports_ocr_shared_context = True
+
     def langmap(self):
         return Languages.createenglishlangmap()
 
@@ -409,7 +411,7 @@ class gptcommon(basetrans):
             prompt = re.sub(r"\{DictWithPrompt(.*?)\[(.*?)\]\}([\s\S]?)", __rep, prompt)
         return prompt, bool(_has)
 
-    def __gpt_create_query_maybe_with_dict(self, query_2: GptTextWithDict, _has_1):
+    def __gpt_create_query_maybe_with_dict(self, query_2: GptTextWithDict, _has_1, reference):
 
         user_prompt = self._gptlike_get_user_prompt(
             "use_user_user_prompt", "user_user_prompt"
@@ -417,15 +419,25 @@ class gptcommon(basetrans):
         user_prompt, _has = self.__if_has_dwp(query_2.dictionary, user_prompt)
         _has = _has or _has_1
         query_1 = (query_2.parsedtext, query_2.rawtext)[_has]
-        query = user_prompt.replace("{sentence}", query_1)
-        query = self.__parsecontextN(query)
-        return query, query_1
+        parts = [
+            self.__parsecontextN(part.replace("{sentence}", query_1))
+            for part in user_prompt.split("{ocrSharedContext}")
+        ]
+        return reference.join(parts), "".join(parts), query_1, len(parts) > 1
 
     def commoncreatemessages(self, query_2: GptTextWithDict):
         sysprompt = self._gptlike_createsys("使用自定义promt", "自定义promt")
         sysprompt, _has = self.__if_has_dwp(query_2.dictionary, sysprompt)
-        query, query_1 = self.__gpt_create_query_maybe_with_dict(query_2, _has)
-        sysprompt = self.__parsecontextN(sysprompt)
+        reference = "\n".join(query_2.ocr_shared_context)
+        query, history_query, query_1, user_has_reference = (
+            self.__gpt_create_query_maybe_with_dict(query_2, _has, reference)
+        )
+        if reference and not user_has_reference and "{ocrSharedContext}" not in sysprompt:
+            query = ("[Reference only — text from other regions of the same screen, do not translate]\n"
+                     + reference + "\n[Text to translate]\n" + query)
+        sysprompt = reference.join(
+            self.__parsecontextN(part) for part in sysprompt.split("{ocrSharedContext}")
+        )
         message = [{"role": "system", "content": sysprompt}]
         checknum = self.config["附带上下文个数"]
         __message = []
@@ -446,7 +458,7 @@ class gptcommon(basetrans):
         prefill = self._gptlike_create_prefill("prefill_use", "prefill")
         if prefill:
             message.append({"role": "assistant", "content": prefill})
-        return message, query, query_1
+        return message, history_query, query_1
 
     def request_gemini(self, apitype, messages: list, extrabody, extraheader):
 

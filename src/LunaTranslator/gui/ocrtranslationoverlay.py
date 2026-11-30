@@ -43,8 +43,28 @@ class OCRRegionText(str):
 
 
 class OCRRegionBatch(str):
-    def __new__(cls, sources):
+    def __new__(cls, sources, reference_sources=None):
         sources = tuple(sources)
+        if globalconfig.get("ocr_region_shared_context", False):
+            peers = sources if reference_sources is None else reference_sources
+            peers = [
+                peer for peer in peers if peer.strip()
+                and (not isinstance(peer, OCRRegionText) or overlay_source_is_current(peer))
+            ]
+            limit = globalconfig.get("ocr_region_shared_context_maxlen", 500)
+            for source in sources:
+                remaining = limit
+                context = []
+                for peer in peers:
+                    if peer is source:
+                        continue
+                    if remaining <= 0:
+                        break
+                    excerpt = peer[:remaining]
+                    context.append(excerpt)
+                    remaining -= len(excerpt) + 1  # newline between excerpts
+                if context:
+                    source.ocr_shared_context = tuple(context)
         obj = super().__new__(cls, "\n".join(sources))
         obj.ocr_region_sources = sources
         return obj

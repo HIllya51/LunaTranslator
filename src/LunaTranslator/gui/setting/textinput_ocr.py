@@ -503,6 +503,22 @@ def _otherspage(self, l):
     )
     vlay.addWidget(
         makecardrow(
+            "多区域共享上下文",
+            getsmalllabel("最大字符数"),
+            D_getspinbox(1, 10000, globalconfig, "ocr_region_shared_context_maxlen", default=500),
+            D_getsimpleswitch(globalconfig, "ocr_region_shared_context", default=False),
+        )
+    )
+    vlay.addWidget(
+        makecardrow(
+            "文字消失时清除字幕",
+            getsmalllabel("连续空帧数"),
+            D_getspinbox(1, 10, globalconfig, "ocr_clear_on_empty_count", default=1),
+            D_getsimpleswitch(globalconfig, "ocr_clear_on_empty", default=False),
+        )
+    )
+    vlay.addWidget(
+        makecardrow(
             "易错内容修正",
             D_getIconButton(
                 callback=functools.partial(

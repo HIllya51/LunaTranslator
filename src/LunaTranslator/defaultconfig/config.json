@@ -1,5 +1,10 @@
 {
     "showna": true,
+    "textalignment": 1,
+    "ocr_region_shared_context": false,
+    "ocr_region_shared_context_maxlen": 500,
+    "ocr_clear_on_empty": false,
+    "ocr_clear_on_empty_count": 1,
     "llama.cpp": {},
     "screenshot_savepath": "",
     "history": {
@@ -320,7 +325,8 @@
             "selectable",
             "minmize",
             "quit",
-            "reset_TS_status"
+            "reset_TS_status",
+            "clear_all_text"
         ],
         "buttons": {
             "luna": {
@@ -432,6 +438,12 @@
                 "tip": "重置翻译状态",
                 "icon": "fa.refresh",
                 "align": 2
+            },
+            "clear_all_text": {
+                "use": true,
+                "tip": "清空所有文本",
+                "icon": "fa.eraser",
+                "align": 0
             },
             "noundict_direct": {
                 "use": false,

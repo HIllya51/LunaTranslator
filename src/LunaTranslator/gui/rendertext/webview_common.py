@@ -41,7 +41,7 @@ class webview_common(dataget):
         self.showhideorigin(globalconfig.get("isshowrawtext", True))
         self.showhidetranslate(globalconfig.get("showfanyi", True))
         self.showhidename(globalconfig.get("showfanyisource", False))
-        self.showatcenter(globalconfig.get("showatcenter", True))
+        self.showatcenter(globalconfig["textalignment"])
         self.showtextareabackground(ui_settings.get("text_area_background", False))
         self.setTextAreaBackStyle()
         self.showhideclick()
