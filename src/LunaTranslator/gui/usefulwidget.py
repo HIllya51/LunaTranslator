@@ -20,6 +20,12 @@ from gui.qevent import DarkLightChangedEvent, DarkLightSettingChangedEvent
 from myutils.config import _TR, globalconfig, mayberelpath, dynamiclink, ui_settings
 from myutils.wrapper import Singleton, threader, tryprint
 from myutils.utils import nowisdark
+from myutils.gamepad import (
+    is_gamepad_keystring,
+    format_gamepad_mask,
+    read_gamepad_mask,
+    set_gamepad_recording,
+)
 from NativeUtils import getcurrexe
 from ocrengines.baseocrclass import OCRResult
 from NativeUtils import MenuItem
@@ -2105,19 +2111,29 @@ def request_for_something(parent: QWidget = None, cache=None, title="确认删�
     return reply == QMessageBox.StandardButton.Yes
 
 
+def _release_gamepad_recording(capturing: "list[bool]", *_):
+    # 也用作 destroyed 回调：此时 C++ 对象已在析构，只回滚录制计数，不碰 Qt 对象
+    if capturing[0]:
+        capturing[0] = False
+        set_gamepad_recording(False)
+
+
 class KeySequenceEdit(QKeySequenceEdit):
     changeedvent = pyqtSignal(str)
 
     def focusOutEvent(self, _):
+        self._stop_gamepad_capture()
         # Qt6 focusOut和timeout会把内容清空
         if self.callonlymod and not isqt5:
             return
         super().focusOutEvent(_)
+        self._restore_gamepad_text()
 
     def timerEvent(self, _):
         if self.callonlymod and not isqt5:
             return
         super().timerEvent(_)
+        self._restore_gamepad_text()
 
     def string(self):
         value = self.keySequence().toString()
@@ -2127,6 +2143,12 @@ class KeySequenceEdit(QKeySequenceEdit):
         return le.text()
 
     def setString(self, string: str):
+        if is_gamepad_keystring(string):
+            self._gamepad_seq = string
+            self.clear()
+            self._set_line_text(string)
+            return
+        self._gamepad_seq = ""
         seq = QKeySequence(string.replace("Win", "Meta"))
         if seq.toString():
             self.setKeySequence(seq)
@@ -2134,14 +2156,80 @@ class KeySequenceEdit(QKeySequenceEdit):
             le: QLineEdit = self.findChild(QLineEdit)
             le.setText(string)
 
-    def __init__(self, parent=None, callonlymod=False):
+    def __init__(self, parent=None, callonlymod=False, enable_gamepad=False):
         super(KeySequenceEdit, self).__init__(parent)
         internalLineEdit = self.findChild(QLineEdit)
         if internalLineEdit:
             internalLineEdit.setReadOnly(True)
         self.callonlymod = callonlymod
+        self._enable_gamepad: bool = enable_gamepad
+        self._gamepad_seq: str = ""
+        self._gp_ignore_mask: int = 0
+        self._gp_peak_mask: int = 0
+        # 用 list 承载，destroyed 回调不能引用 self
+        self._gp_capturing: "list[bool]" = [False]
+        self._gp_timer = QTimer(self)
+        self._gp_timer.setInterval(20)
+        self._gp_timer.timeout.connect(self._poll_gamepad)
+        if enable_gamepad:
+            self.destroyed.connect(
+                functools.partial(_release_gamepad_recording, self._gp_capturing)
+            )
+
+    def _set_line_text(self, text: str):
+        le: QLineEdit = self.findChild(QLineEdit)
+        if le:
+            le.setText(text)
+
+    def _restore_gamepad_text(self):
+        # QKeySequenceEdit 结束编辑时会用(空的)keySequence 覆盖文本
+        if self._gamepad_seq:
+            self._set_line_text(self._gamepad_seq)
+
+    def focusInEvent(self, e):
+        super().focusInEvent(e)
+        if not self._enable_gamepad or self._gp_capturing[0]:
+            return
+        self._gp_ignore_mask = read_gamepad_mask()
+        self._gp_peak_mask = 0
+        self._gp_capturing[0] = True
+        set_gamepad_recording(True)
+        self._gp_timer.start()
+
+    def hideEvent(self, e):
+        self._stop_gamepad_capture()
+        super().hideEvent(e)
+
+    def _stop_gamepad_capture(self):
+        self._gp_timer.stop()
+        _release_gamepad_recording(self._gp_capturing)
+        if self._gp_peak_mask:
+            # 组合未松开就失焦：丢弃，恢复显示已保存的值
+            self._gp_peak_mask = 0
+            self._set_line_text(
+                self._gamepad_seq or self.keySequence().toString()
+            )
+
+    def _poll_gamepad(self):
+        curr = read_gamepad_mask()
+        # 获得焦点时已按住的键，松开之前不参与录制
+        self._gp_ignore_mask &= curr
+        effective = curr & ~self._gp_ignore_mask
+        if effective:
+            self._gp_peak_mask |= effective
+            self._set_line_text(format_gamepad_mask(self._gp_peak_mask))
+        elif self._gp_peak_mask:
+            # 全部松开：以按下过的键的并集作为组合键
+            seq = format_gamepad_mask(self._gp_peak_mask)
+            self._gp_peak_mask = 0
+            self._gamepad_seq = seq
+            self.clear()
+            self._set_line_text(seq)
+            self.changeedvent.emit(seq)
 
     def keyPressEvent(self, ke: QKeyEvent):
+        self._gamepad_seq = ""
+        self._gp_peak_mask = 0
         super(KeySequenceEdit, self).keyPressEvent(ke)
         value = self.keySequence()
         if self.callonlymod and not value.toString():
@@ -2165,7 +2253,8 @@ class KeySequenceEdit(QKeySequenceEdit):
 
 
 def getsimplekeyseq(dic: "dict[str,str]", key, callback=None):
-    key1 = KeySequenceEdit(QKeySequence(dic.get(key, "").replace("Win", "Meta")))
+    key1 = KeySequenceEdit(enable_gamepad=True)
+    key1.setString(dic.get(key, ""))
 
     def __(_d, _k, cb, s):
         _d[_k] = s
