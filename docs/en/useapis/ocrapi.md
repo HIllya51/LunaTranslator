@@ -48,6 +48,18 @@ https://cloud.google.com/vision/docs
 
 https://ocr.space/
 
+== AssetFeed
+
+Use the **General Large Model Interface** engine with AssetFeed's own OCR model.
+
+**API Interface Address** `https://api.assetfeed.com/api/v1/models/chat/completions`
+
+**Model** `assetfeed/assetfeed-ocr-v1`
+
+**API Key** https://assetfeed.com/api-keys
+
+The text prompt is ignored; the model returns the text found in the image. More information: https://assetfeed.com/models/ocr
+
 == General Large Model Interface
 
 Same as [Translation](/en/guochandamoxing.html)

@@ -49,6 +49,18 @@ https://cloud.google.com/vision/docs
 
 https://ocr.space/
 
+== AssetFeed
+
+使用「大模型通用接口」，配合 AssetFeed 自有的 OCR 模型。
+
+**API接口地址** `https://api.assetfeed.com/api/v1/models/chat/completions`
+
+**模型** `assetfeed/assetfeed-ocr-v1`
+
+**API Key** https://assetfeed.com/api-keys
+
+文字提示词会被忽略，模型直接返回图片中识别出的文字。详细信息： https://assetfeed.com/models/ocr
+
 == 大模型通用接口
 
 和[翻译](/zh/guochandamoxing.html)相同

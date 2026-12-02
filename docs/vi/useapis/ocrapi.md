@@ -48,6 +48,18 @@ https://cloud.google.com/vision/docs
 
 https://ocr.space/
 
+== AssetFeed
+
+Dùng engine «General Large Model Interface» với model OCR của riêng AssetFeed.
+
+**Địa chỉ API** `https://api.assetfeed.com/api/v1/models/chat/completions`
+
+**Model** `assetfeed/assetfeed-ocr-v1`
+
+**API Key** https://assetfeed.com/api-keys
+
+Prompt văn bản bị bỏ qua; model trả về văn bản nhận dạng được trong ảnh. Thông tin thêm: https://assetfeed.com/models/ocr
+
 == General Large Model Interface
 
 Giống như [Dịch thuật](/vi/guochandamoxing.html)

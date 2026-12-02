@@ -49,6 +49,18 @@ https://cloud.google.com/vision/docs
 
 https://ocr.space/
 
+== AssetFeed
+
+Выберите «Универсальный интерфейс для больших моделей» и используйте собственную OCR-модель AssetFeed.
+
+**Адрес API-интерфейса** `https://api.assetfeed.com/api/v1/models/chat/completions`
+
+**Модель** `assetfeed/assetfeed-ocr-v1`
+
+**API Key** https://assetfeed.com/api-keys
+
+Текстовый промпт игнорируется: модель возвращает текст, найденный на изображении. Подробнее: https://assetfeed.com/models/ocr
+
 == Универсальный интерфейс для больших моделей
 
 То же, что и [перевод](/ru/guochandamoxing.html)

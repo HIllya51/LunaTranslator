@@ -48,6 +48,18 @@ https://cloud.google.com/vision/docs
 
 https://ocr.space/
 
+== AssetFeed
+
+「大規模モデルの汎用インターフェース」を選び、AssetFeed 独自の OCR モデルを使います。
+
+**APIインターフェースアドレス** `https://api.assetfeed.com/api/v1/models/chat/completions`
+
+**モデル** `assetfeed/assetfeed-ocr-v1`
+
+**API Key** https://assetfeed.com/api-keys
+
+テキストのプロンプトは無視され、モデルは画像内の文字をそのまま返します。詳細： https://assetfeed.com/models/ocr
+
 == 大規模モデルの汎用インターフェース
 
 [翻訳](/ja/guochandamoxing.html)と同じ
