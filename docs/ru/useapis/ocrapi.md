@@ -53,7 +53,7 @@ https://ocr.space/
 
 Выберите «General LLM Interface» и используйте собственную OCR-модель AssetFeed.
 
-**Адрес API-интерфейса** `https://api.assetfeed.com/api/v1/models/chat/completions`
+**Адрес интерфейса API** `https://api.assetfeed.com/api/v1/models/chat/completions`
 
 **Модель** `assetfeed/assetfeed-ocr-v1`
 
