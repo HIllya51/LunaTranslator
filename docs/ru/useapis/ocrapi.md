@@ -51,7 +51,7 @@ https://ocr.space/
 
 == AssetFeed
 
-Выберите «Универсальный интерфейс для больших моделей» и используйте собственную OCR-модель AssetFeed.
+Выберите «General LLM Interface» и используйте собственную OCR-модель AssetFeed.
 
 **Адрес API-интерфейса** `https://api.assetfeed.com/api/v1/models/chat/completions`
 

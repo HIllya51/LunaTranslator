@@ -50,9 +50,9 @@ https://ocr.space/
 
 == AssetFeed
 
-Use the **General Large Model Interface** engine with AssetFeed's own OCR model.
+Use the **General LLM Interface** engine with AssetFeed's own OCR model.
 
-**API Interface Address** `https://api.assetfeed.com/api/v1/models/chat/completions`
+**API Endpoint Address** `https://api.assetfeed.com/api/v1/models/chat/completions`
 
 **Model** `assetfeed/assetfeed-ocr-v1`
 

@@ -51,7 +51,7 @@ https://ocr.space/
 
 == AssetFeed
 
-「대형 모델 통합 인터페이스」를 선택하고 AssetFeed 자체 OCR 모델을 사용합니다.
+「대형 모델 범용 인터페이스」를 선택하고 AssetFeed 자체 OCR 모델을 사용합니다.
 
 **API 인터페이스 주소** `https://api.assetfeed.com/api/v1/models/chat/completions`
 

@@ -50,11 +50,11 @@ https://ocr.space/
 
 == AssetFeed
 
-Dùng engine «General Large Model Interface» với model OCR của riêng AssetFeed.
+Dùng engine «Giao diện chung của LLM» với model OCR của riêng AssetFeed.
 
-**Địa chỉ API** `https://api.assetfeed.com/api/v1/models/chat/completions`
+**Địa chỉ API Endpoint** `https://api.assetfeed.com/api/v1/models/chat/completions`
 
-**Model** `assetfeed/assetfeed-ocr-v1`
+**Mô hình** `assetfeed/assetfeed-ocr-v1`
 
 **API Key** https://assetfeed.com/api-keys
 

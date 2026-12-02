@@ -50,7 +50,7 @@ https://ocr.space/
 
 == AssetFeed
 
-「大規模モデルの汎用インターフェース」を選び、AssetFeed 独自の OCR モデルを使います。
+「大規模モデル汎用インターフェース」を選び、AssetFeed 独自の OCR モデルを使います。
 
 **APIインターフェースアドレス** `https://api.assetfeed.com/api/v1/models/chat/completions`
 
