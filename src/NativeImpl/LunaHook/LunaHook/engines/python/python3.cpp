@@ -223,7 +223,8 @@ bool InsertRenpy3Hook()
                         hp.type |= EMBED_ABLE;
                         hp.embed_fun = [](hook_context *context, TextBuffer buffer, HookParam *)
                         {
-                            context->rcx = (uintptr_t)PyUnicode_FromKindAndData(PyUnicode_2BYTE_KIND, buffer.data, buffer.size / 2);
+                            auto u32 = utf16_to_utf32(buffer.viewW());
+                            context->rcx = (uintptr_t)PyUnicode_FromKindAndData(PyUnicode_4BYTE_KIND, u32.c_str(), u32.size());
                         };
                     };
                     return NewHook(hp, "PyUnicode_Format");
