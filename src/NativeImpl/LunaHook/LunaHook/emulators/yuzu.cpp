@@ -106,9 +106,31 @@ namespace
             0x48, 0x89, 0xc2,
             0x4c, 0x89, 0xc1,
             0xe8, XX4};
+
+        BYTE sig6[] = {
+            // Eden-Windows-ef22d01ad2-amd64-msvc-standard
+            0xff, 0x50, 0x10,
+            0x48, 0x8B, XX, XX, XX,
+            0x48, 0x83, 0xf8, 0x10,
+            0x72, XX,
+            0x48, 0x8b, XX, XX, XX,
+            0x48, 0x8d, 0x50, 0x01,
+            0x48, 0x81, 0xfa, 0x00, 0x10, 0x00, 0x00,
+            0x72, XX,
+            0x4c, 0x8b, 0x41, 0xf8,
+            0x48, 0x83, 0xc1, 0xf8,
+            0x4c, 0x29, 0xc1,
+            0x48, 0x83, 0xf9, 0x20,
+            0x0f, 0x83, XX4,
+            0X48, 0x83, 0xc0, 0x28,
+            0x48, 0x89, 0xc2,
+            0x4c, 0x89, 0xc1,
+            0xe8, XX4};
         RegisterBlock = MemDbg::findBytes(sig4, sizeof(sig4), processStartAddress, processStopAddress);
         if (!RegisterBlock)
             RegisterBlock = MemDbg::findBytes(sig5, sizeof(sig5), processStartAddress, processStopAddress);
+        if (!RegisterBlock)
+            RegisterBlock = MemDbg::findBytes(sig6, sizeof(sig6), processStartAddress, processStopAddress);
         if (RegisterBlock)
         {
             auto addr = MemDbg::findEnclosingAlignedFunction(RegisterBlock, 0x40);
@@ -253,11 +275,27 @@ namespace
                    (strcmp(target, *(char **)loadinfo) == 0))))
                 return;
             auto param = (uint64_t *)context->argof(7);
-            auto v134 = (uint64_t *)param[1];
-            auto title_id = v134[0];
-            auto title_name = std::string((char *)v134[2], v134[3]);
+
+            auto args = (uint64_t *)param[1];
+            uint64_t title_id;
+            std::string title_name, title_version;
+
+            const auto uidrange = 0x0100000000000000ull;
+            if (args[0] > uidrange && !IsBadReadPtr((LPVOID)args[2], args[3]) && !IsBadReadPtr((LPVOID)args[4], args[5]))
+            {
+                title_id = args[0];
+                title_name = std::string((const char *)args[2], args[3]);
+                title_version = std::string((const char *)args[4], args[5]);
+            }
+            else if (args[3] > uidrange && !IsBadReadPtr((LPVOID)args[4], args[5]) && !IsBadReadPtr((LPVOID)args[6], args[7]))
+            {
+                // Eden-Windows-ef22d01ad2-amd64-msvc-standard
+                title_id = args[3];
+                title_name = std::string((const char *)args[4], (size_t)args[5]);
+                title_version = std::string((const char *)args[6], (size_t)args[7]);
+            }
+
             title_name = title_name.substr(0, title_name.size() - sizeof("(64-bit)")); // const auto instruction_set_suffix = is_64bit ? tr("(64-bit)") : tr("(32-bit)");
-            auto title_version = std::string((char *)v134[4], v134[5]);
             game_info = GameInfo{title_name, title_id, title_version};
             if (game_info.id)
             {
