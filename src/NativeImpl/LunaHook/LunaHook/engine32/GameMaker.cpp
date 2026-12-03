@@ -30,8 +30,8 @@ bool InsertGameMakerHook()
     HookParam hp;
     hp.address = addr + addr_offset;
     hp.offset = regoffset(eax);
-    hp.type = USING_STRING | CODEC_UTF8 | NO_CONTEXT;
-    hp.filter_fun = [](TextBuffer *buffer, HookParam *)
+    hp.type = USING_STRING | NO_CONTEXT;
+    hp.filter_fun = [](TextBuffer *buffer, HookParam *hp)
     {
         // string_pos also sees each intermediate script-command expansion.
         // Keep the completed text rather than emitting every tagged stage.
@@ -41,6 +41,7 @@ bool InsertGameMakerHook()
         if (std::regex_search(text.begin(), text.end(), script_command))
             return buffer->clear();
         CharFilter(buffer, '#');
+        Utf8TypeChecker(buffer, hp);
     };
 
     return NewHook(hp, "GameMaker");
