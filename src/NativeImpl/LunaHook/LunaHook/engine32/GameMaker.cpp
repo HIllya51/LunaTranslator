@@ -30,7 +30,7 @@ bool InsertGameMakerHook()
     HookParam hp;
     hp.address = addr + addr_offset;
     hp.offset = regoffset(eax);
-    hp.type = USING_STRING | NO_CONTEXT;
+    hp.type = USING_STRING | CODEC_UTF8 | NO_CONTEXT;
     hp.filter_fun = [](TextBuffer *buffer, HookParam *)
     {
         CharFilter(buffer, '#');
