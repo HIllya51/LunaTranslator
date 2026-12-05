@@ -193,6 +193,52 @@ copycheck(
     os.path.join(targetpyqtplgdir, f"styles"),
 )
 
+
+def downloadfluentstyleplugin(arch, target):
+    """FluentUI3 样式插件：按构建目标取 HIllya51/FluentUIStyle 的
+    common release 对应资产（win10 为完整 SDK zip，win7/xp 为纯插件
+    zip——dll 在 zip 根），落到 Qt 自己的插件目录
+    runtime/PyQt5/Qt5/plugins/styles（打包后即
+    files/runtime??/PyQt5/Qt5/plugins/styles）——main.py 已
+    addLibraryPath 该目录，app.setStyle("FluentUI3") 自动发现；缺失时
+    回退基础样式。插件自包含——导入表仅 Qt5*/VCRT/dwmapi，无需 SDK
+    bin 下其它 dll。"""
+    variant = {
+        # (arch, target): (资产名, zip 内插件路径)
+        ("x64", "win10"): (
+            "FluentUI3-SDK-common-Windows-Qt5.15.2-x64.zip",
+            "plugins/styles/FluentUI3StylePlugin.dll",
+        ),
+        ("x64", "win7"): (
+            "FluentUI3StylePlugin-common-Windows-Qt5.15.2-x64-Win7.zip",
+            "FluentUI3StylePlugin.dll",
+        ),
+        ("x86", "winxp"): (
+            "FluentUI3StylePlugin-common-Windows-Qt5.15.2-x86-XP.zip",
+            "FluentUI3StylePlugin.dll",
+        ),
+    }.get((arch, target))
+    if variant is None:
+        return
+    fname, inner = variant
+    url = (
+        "https://github.com/HIllya51/FluentUIStyle/releases/download/"
+        "common/" + fname
+    )
+    os.makedirs("scripts/temp", exist_ok=True)
+    zipp = os.path.join("scripts/temp", fname)
+    if not os.path.exists(zipp):
+        urllib.request.urlretrieve(url, zipp)
+    dst = os.path.join(targetpyqtplgdir, "styles")
+    os.makedirs(dst, exist_ok=True)
+    with zipfile.ZipFile(zipp) as zipf:
+        with zipf.open(inner) as src,                 open(os.path.join(dst, "FluentUI3StylePlugin.dll"), "wb") as ff:
+            ff.write(src.read())
+
+
+downloadfluentstyleplugin("x86" if x86 else "x64", target)
+
+
 if target == "winxp":
     embedurl = "https://github.com/R-YaTian/CPython3.7.17WinXP/releases/download/3.7.17_final/python-3.7.17-embed-win32.zip"
     embeddir = os.path.dirname(os.path.abspath(runtime))
