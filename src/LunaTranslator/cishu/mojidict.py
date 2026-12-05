@@ -566,64 +566,9 @@ class Cishu(cishubase):
         result += style.replace("cloud-result", klass)
         return result
 
-    def mojizonghe(self, word):
-        response = self.proxysession.post(
-            "https://api.mojidict.com/parse/functions/union-api",
-            json={
-                "functions": [
-                    {
-                        "name": "search-all",
-                        "params": {
-                            "text": word,
-                            "types": [
-                                102,
-                                106,
-                                103,
-                            ],
-                        },
-                    },
-                ],
-                "_ClientVersion": "js3.4.1",
-                "_ApplicationId": "E62VyFVLMiW7kvbtVq3p",
-                "g_os": "PCWeb",
-                "g_ver": "v4.8.8.20240829",
-                "_InstallationId": "563b6bd3-e514-46fb-8557-d6138311a06c",
-            },
-            headers={
-                "accept": "*/*",
-                "accept-language": "zh-CN,zh;q=0.9,ar;q=0.8,sq;q=0.7,ru;q=0.6",
-                "content-type": "text/plain",
-                "origin": "https://www.mojidict.com",
-                "priority": "u=1, i",
-                "referer": "https://www.mojidict.com/",
-                "sec-ch-ua": '"Not)A;Brand";v="99", "Google Chrome";v="127", "Chromium";v="127"',
-                "sec-ch-ua-mobile": "?0",
-                "sec-ch-ua-platform": '"Windows"',
-                "sec-fetch-dest": "empty",
-                "sec-fetch-mode": "cors",
-                "sec-fetch-site": "same-site",
-            },
-        )
-
-        result = ""
-        for i in response.json()["result"]["results"]["search-all"]["result"]["word"][
-            "searchResult"
-        ]:
-            result += "{}<br>{}<br><br>".format(i["title"], i["excerpt"])
-
-        return result
-
     def search(self, word):
-
-        result = ""
         try:
-            result += self.mojiclicksearch(word)
-            result += "<hr>"
-        except:
-            pass
-        try:
-            result += self.mojizonghe(word)
-        except:
-            pass
-        if result:
+            result =  self.mojiclicksearch(word)
             return '<div style="padding:10px">{}</div>'.format(result)
+        except:
+            pass
