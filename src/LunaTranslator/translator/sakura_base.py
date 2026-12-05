@@ -293,7 +293,7 @@ Translate the following text into {}. Note that you must ONLY output the transla
                 contextnum, prompt_version, query, gpt_dict
             )
             self.needzhconv = True
-        elif prompt_version == "Hy-MT2":
+        elif prompt_version in ("Hy-MT2", "Hy-MT3"):
             messages = self.hymt2_make_messages(contextnum, query, gpt_dict)
             self.needzhconv = False
         elif prompt_version == "Index-Translate":
@@ -310,6 +310,8 @@ Translate the following text into {}. Note that you must ONLY output the transla
             mlow = m.lower()
             if "hy-mt2" in mlow:
                 return "Hy-MT2"
+            if "hy-mt3" in mlow:
+                return "Hy-MT3"
             if "index-translate" in mlow:
                 return "Index-Translate"
             if "galtransl" in mlow:

@@ -192,6 +192,6 @@
 
 | 作者 | 模型 | 語言 |
 | ---- | ---------- | ---------- | 
-| tencent | Hy-MT2 | 通用 |
+| tencent | Hy-MT3  | 通用 |
 | IndexTeam | Index-Translate | 通用 |
 | SakuraLLM | SakuraLLM & GalTransl | 日文 -> 中文 |

@@ -193,6 +193,6 @@
 
 | Автор | Модель | Языки |
 | ---- | ---------- | ---------- | 
-| tencent | Hy-MT2 | Универсальный |
+| tencent | Hy-MT3  | Универсальный |
 | IndexTeam | Index-Translate | Универсальный |
 | SakuraLLM | SakuraLLM & GalTransl | Японский -> Китайский |

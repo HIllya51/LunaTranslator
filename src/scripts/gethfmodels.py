@@ -5,13 +5,11 @@ from tqdm import tqdm
 os.chdir(os.path.dirname(__file__))
 res = [
     {
-        "series": "Hy-MT2",
+        "series": "Hy-MT3",
         "account": "tencent",
         "repos": [
-            {"repo": "Hy-MT2-7B-GGUF"},
-            {"repo": "Hy-MT2-1.8B-GGUF"},
-            # {"repo": "Hy-MT2-1.8B-1.25Bit-GGUF"}, #llama.cpp还未合并https://github.com/ggml-org/llama.cpp/pull/19357，先不列出
-            # {"repo": "Hy-MT2-1.8B-2Bit-GGUF"},
+            {"repo": "Hy-MT3-7B-GGUF"},
+            {"repo": "Hy-MT3-1.8B-GGUF"},
         ],
     },
     {
@@ -92,7 +90,7 @@ for line in tqdm(res, position=0):
         ls = []
         for l in tqdm(t, position=2, leave=False):
             m = re.search(
-                r'<span class="truncate group-hover:underline">(.*?)</span>', l
+                r'<span class="truncate group-hover:underline"[^>]*>(.*?)</span>', l
             ).groups()[0]
             if not m.lower().endswith("gguf"):
                 continue
