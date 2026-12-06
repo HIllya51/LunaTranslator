@@ -1,7 +1,7 @@
 import time, hashlib
 from translator.basetranslator import basetrans
 from language import Languages
-
+import secrets
 
 class TS(basetrans):
     def langmap(self):
@@ -31,6 +31,9 @@ class TS(basetrans):
 
         mysticTime, sign = self.signx()
 
+        body = secrets.token_hex(8)
+        chk = "0123456789abcdef"[sum(body.encode()) % 16]
+        _id = body + chk
         param = {
             "keyfrom": "deskdict.main",
             "client": "deskdict",
@@ -44,7 +47,7 @@ class TS(basetrans):
             "useTerm": "false",
             "noCheckPrivate": "false",
             "recTerms": "[]",
-            "id": "0a464aedddbc6e4b9",  # 无所谓
+            "id": _id,
             "vendor": "fanyiweb_navigation",
             "in": "YoudaoDict_fanyiweb_navigation",
             "appVer": "11.2.0.0",
@@ -70,7 +73,7 @@ class TS(basetrans):
             return "".join(
                 [
                     "".join([__["tgt"] for __ in _])
-                    for _ in response.json().get("translateResult", [])
+                    for _ in response.json()["translateResult"]
                 ]
             )
         except:
