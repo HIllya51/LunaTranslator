@@ -1588,12 +1588,6 @@
             "color": "blue",
             "name": "yandex"
         },
-        "qqimt": {
-            "use": false,
-            "useproxy": false,
-            "color": "blue",
-            "name": "qqimt"
-        },
         "xiaoniu": {
             "type": "api",
             "useproxy": false,
