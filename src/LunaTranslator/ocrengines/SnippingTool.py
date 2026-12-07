@@ -1,4 +1,4 @@
-import NativeUtils, gobject
+import html, gobject
 from qtsymbols import *
 from gui.fluent.messagebox import ExMessageBox
 from ctypes import Structure, c_float, c_int32, c_int64
@@ -76,7 +76,7 @@ class question(QWidget):
             version = tuple(int(_) for _ in version.group().split("."))
             saves.append((version, link, package))
         saves.sort(key=lambda _: _[0])
-        url = saves[-1][1]
+        url = html.unescape(saves[-1][1])
         file_size = 0
         req = requests.get(url, stream=True, proxies=getproxy())
         size = int(req.headers["Content-Length"])
