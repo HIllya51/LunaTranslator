@@ -49,7 +49,11 @@ from gui.gamemanager.dialog import (
 from gui.gamemanager.common import startgame
 from gui.dynalang import LAction
 from gui.buttonbar import buttonfunctions, IconLabelX, ButtonBar
-from gui.ocrtranslationoverlay import ocr_popup_is_visible
+from gui.ocrtranslationoverlay import (
+    ocr_popup_is_visible,
+    clear_overlays,
+    set_overlay_texts_hidden,
+)
 
 
 class TranslatorWindow(resizableframeless):
@@ -239,6 +243,8 @@ class TranslatorWindow(resizableframeless):
             return
         self.lastrefreshtime = time.time()
         self.autohidestart = True
+        # 自动隐藏对叠加层生效：新内容到达时一并恢复
+        set_overlay_texts_hidden(False)
         if globalconfig.get("autodisappear_which", 0) == 0:
             flag = (globalconfig.get("showintab", False) and self.isMinimized()) or (
                 not globalconfig.get("showintab", False) and self.isHidden()
@@ -311,6 +317,8 @@ class TranslatorWindow(resizableframeless):
                         self.hide_()
                     elif globalconfig.get("autodisappear_which", 0) == 1:
                         self.translate_text.textbrowser.hide()
+                    # 自动隐藏对叠加层生效
+                    set_overlay_texts_hidden(True)
                     self.autohidestart = False
 
         t = QTimer(self)
@@ -874,7 +882,10 @@ class TranslatorWindow(resizableframeless):
         self.showhide_signal.connect(self.showhideocrrange)
 
         self.clear_signal_1.connect(
-            lambda: tryprint(gobject.base.textsource.clearrange)()
+            lambda: (
+                tryprint(gobject.base.textsource.clearrange)(),
+                clear_overlays(),
+            )
         )
         self.clear_text_signal.connect(self.cleartextarea)
         self.bindcropwindow_signal.connect(

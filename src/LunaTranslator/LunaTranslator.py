@@ -52,6 +52,7 @@ from gui.ocrtranslationoverlay import (
     overlay_source_displays,
     overlay_source_is_current,
     OCRRegionTask,
+    refresh_overlays,
 )
 from textio.textsource.filetrans import filetrans
 from textio.textsource.mssr import mssr
@@ -562,6 +563,8 @@ class BASEOBJECT(QObject):
                     return
 
     def maybeneedtranslateshowhidetranslate(self):
+        # 叠加层跟随 显示/隐藏翻译（sync 实时读 showfanyi）
+        refresh_overlays()
         if globalconfig.get("showfanyi", True):
             self.textgetmethod(
                 self.currenttext,

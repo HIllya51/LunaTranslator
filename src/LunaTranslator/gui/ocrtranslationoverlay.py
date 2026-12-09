@@ -112,6 +112,35 @@ def route_overlay_translation(source, engine, text):
 _overlays = weakref.WeakSet()
 _capture_guard = None
 _capture_suspensions = 0
+_overlay_autohidden = False
+
+
+def overlay_texts_hidden():
+    """叠加层译文隐藏判定：显示/隐藏翻译（showfanyi）关或自动隐藏
+    生效时不上屏。display_always 只豁免全局 原地显示翻译 开关，
+    不豁免这些显式可见性命令。"""
+    return _overlay_autohidden or not globalconfig.get("showfanyi", True)
+
+
+def set_overlay_texts_hidden(hidden):
+    """自动隐藏等瞬时隐藏（显示/隐藏翻译 走 showfanyi，sync 实时读，
+    切换方负责调 refresh_overlays）。"""
+    global _overlay_autohidden
+    hidden = bool(hidden)
+    if _overlay_autohidden == hidden:
+        return
+    _overlay_autohidden = hidden
+    refresh_overlays()
+
+
+def clear_overlays():
+    """清除：推进 revision 清空全部叠加层译文（范围框/常驻容器保留，
+    在途翻译载荷因 revision 过期被拒收；无译文后 sync 隐藏）。"""
+    for overlay in list(_overlays):
+        try:
+            overlay.region.invalidate_overlay()
+        except RuntimeError:
+            pass
 
 # 原地显示翻译的对齐方式（设置页 combobox 的 internal 值 -> Qt 旗标）。
 # 用 int 组合：TextFlag | (Alignment 旗标对象) 在 PyQt5 下会 TypeError，
@@ -462,6 +491,7 @@ class OCRTranslationOverlay(QWidget):
                 globalconfig.get("ocr_translation_overlay", False)
                 or self.display_always
             )
+            or overlay_texts_hidden()
             or not (self.text or self._blocktexts())
             or not rect.isValid()
             or not self.region.isVisible()
