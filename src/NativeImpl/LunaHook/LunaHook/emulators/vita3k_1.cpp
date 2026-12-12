@@ -1028,6 +1028,36 @@ namespace
             return buffer->clear();
         last = s;
     }
+
+    bool PCSG00397_emit(lru_cache<std::u32string> &cache, TextBuffer *buffer, std::u32string s)
+    {
+        strReplace(s, U"\r");
+        strReplace(s, U"\n");
+        if (s.empty() || cache.touch(s))
+            return false;
+        buffer->from(s);
+        return true;
+    }
+    void TPCSG00397_char(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
+    {
+        static lru_cache<std::u32string> cache(32);
+        static std::u32string cur;
+        static char32_t last = 0;
+        auto args = VITA3K::emu_arg(context);
+        auto index = (uint32_t)args.value(1);
+        auto code = (char32_t)args.value(3);
+        if (index > 0x1000 || code > 0x10FFFF)
+            return;
+        if (index <= last && !cur.empty())
+        {
+            PCSG00397_emit(cache, buffer, cur);
+            cur.clear();
+        }
+        last = index;
+        if (code < 0x20 || code == 0x7F)
+            return;
+        cur += code;
+    }
 }
 
 struct emfuncinfoX
@@ -1256,6 +1286,7 @@ static const emfuncinfoX emfunctionhooks_1[] = {
     {0x8001D862, {FULL_STRING | CODEC_UTF8, 4, 0, 0, PCSG00787, "PCSG00787"}},
     // ニセコイ　ヨメイリ！？
     {0x8189e60c, {CODEC_UTF8, 4, 0, 0, 0, "PCSG00397"}},
+    {0x80230CC8, {CODEC_UTF32, 3, 0, TPCSG00397_char, 0, "PCSG00397"}},
     // DIABOLIK LOVERS DARK FATE
     {0x8002CF8E, {0, 1, 0, 0, PCSG00530, "PCSG00530"}},
     // DIABOLIK LOVERS VANDEAD CARNIVAL
