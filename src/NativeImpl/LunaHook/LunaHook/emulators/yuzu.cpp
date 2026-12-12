@@ -426,7 +426,14 @@ bool yuzu::attach_function1()
             }
             em_address = em_address - game_info.eden_startup_addr_offset;
         }
-        jitaddraddr(em_address, entrypoint, JITTYPE::YUZU);
+        static bool starttrace = true;
+        if ((!starttrace) && WinKey::isKeyShiftPressed())
+        {
+            Msg::Log("start trace");
+            starttrace = true;
+        }
+        if (starttrace)
+            jitaddraddr(em_address, entrypoint, JITTYPE::YUZU);
         NS_CheckEmAddrHOOKable(em_address, entrypoint);
         delayinsertNewHook(em_address);
     };

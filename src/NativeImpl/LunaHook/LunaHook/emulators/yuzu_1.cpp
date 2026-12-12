@@ -2997,6 +2997,28 @@ namespace
         s = re::sub(s, LR"((　)*\n(　)*)");
         buffer->from(s);
     }
+    void f01007FF023A0E000(TextBuffer *buffer, HookParam *hp)
+    {
+        auto s = buffer->strW();
+        s = re::sub(s, LR"((　)*\\(　)*)");
+        s = re::sub(s, LR"(#(.*?)#\[(.*?)\])", L"$1");
+        s = re::sub(s, LR"(\$(.*?)\$)", L"$1");
+        buffer->from(s);
+    }
+    void f01007FF023A0E000_2(TextBuffer *buffer, HookParam *hp)
+    {
+        static std::wstring last;
+        auto s = buffer->strW();
+        if (last == s)
+            return buffer->clear();
+        last = s;
+        s = re::sub(s, LR"((　)*\n(　)*)");
+        s = re::sub(s, LR"(<color=.*?>(.*?)</color>)", L"$1");
+        s = re::sub(s, LR"(<size=.*?>(.*?)</size>)");
+        s = re::sub(s, LR"(<voffset=.*?>(.*?)</voffset>)");
+        s = re::sub(s, LR"(<space=.*?>)");
+        buffer->from(s);
+    }
 }
 struct emfuncinfoX
 {
@@ -3422,6 +3444,9 @@ static const emfuncinfoX emfunctionhooks_1[] = {
     {0x80008d88, {CODEC_UTF16, 1, 0, ReadUnityString, F01006F000B056000, 0x01006F000B056000ull, "1.0.1"}}, // Location
     // Norn9 Var Commons
     {0x8003E874, {CODEC_UTF8, 0, 0, 0, F0100068019996000, 0x0100068019996000ull, "1.0.0"}}, // English
+    // 薄桜鬼異聞 ベレジンスキーの魔女
+    {0x81EF59B0, {CODEC_UTF16 | FULL_STRING, 0, 0x14, 0, f01007FF023A0E000, 0x01007FF023A0E000ull, "1.0.1"}},
+    {0x81F0C238, {CODEC_UTF16, 0, 0x14, 0, f01007FF023A0E000_2, 0x01007FF023A0E000ull, "1.0.1"}},
     // 薄桜鬼 真改 万葉ノ抄
     {0x8004E8F0, {CODEC_UTF8, 1, 0, 0, F010001D015260000, 0x0100EA601A0A0000ull, "1.0.0"}},
     // 薄桜鬼 真改 天雲ノ抄

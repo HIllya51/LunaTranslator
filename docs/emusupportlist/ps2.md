@@ -276,6 +276,7 @@
 |  | SLPM-66791 | Memories Off #5 encore |
 |  | SLPM-66988 | Memories Off 6 ～T-Wave～ |
 |  | SLPM-55197 | Memories Off 6 Next Relation |
+|  | SLPM-66928 | Your Memories Off ～Girls Style～ |
 |  | SLPS-25278 | メモオフみっくす |
 |  | SLPM-55184 | メルティブラッド アクトレスアゲイン |
 |  | SLPM-55154 | つよきす2学期 ～Swift Love～ |
