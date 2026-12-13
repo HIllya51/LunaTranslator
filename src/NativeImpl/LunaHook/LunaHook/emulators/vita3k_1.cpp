@@ -1087,6 +1087,94 @@ namespace
             return buffer->clear();
         last = s;
     }
+    struct StormLover
+    {
+        const wchar_t *suffix;
+        uint16_t limit, name2;      // 字形上限; 第三个玩家名占位码 (前两个固定为 0xFFE6/0xFFE7)
+        uint32_t flag, count, data; // 日志开关 / 条数 (u8) / 数据
+        uint32_t names[3];          // 玩家名 u16 表 (各 4 字, 0xFFFF 结束)
+    };
+    constexpr StormLover stormlovers[] = {
+        {L"Storm_Lover_V", 0xE01, 0xFF08, 0x81182EEC, 0x811A38B0, 0x811A38B4, {0x812C3450, 0x812C345C, 0x812C3478}},
+        {L"Storm_Lover_2nd_V", 0xE28, 0xFF0F, 0x8128BF2C, 0x812AF448, 0x812AF44C, {0x8140AFE8, 0x8140AFF4, 0x8140AFFA}},
+    };
+    template <int N>
+    void TStormLover_char(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
+    {
+        const auto &g = stormlovers[N];
+        auto code = (uint32_t)VITA3K::emu_arg(context).value(0) & 0xFFFF;
+        const auto &cs = LoadResCharSet(L"PS2COMMON") + LoadResCharSet(g.suffix);
+        if (code == 0 || code >= g.limit || code >= cs.size())
+            return;
+        buffer->from_t<uint16_t>((uint16_t)cs[code]);
+    }
+    template <int N>
+    void TStormLover_page(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
+    {
+        const auto &g = stormlovers[N];
+        if (!*(uint8_t *)(uintptr_t)VITA3K::emu_addr(context, g.flag))
+            return; // 字形日志关闭时引擎不提交, 缓冲里是旧页
+        const auto &cs = LoadResCharSet(L"PS2COMMON") + LoadResCharSet(g.suffix);
+        auto count = *(uint8_t *)(uintptr_t)VITA3K::emu_addr(context, g.count);
+        std::vector<uint32_t> log;
+        for (uint32_t i = 0; i < count && i < 0x80; i++)
+            log.push_back(*(uint16_t *)(uintptr_t)VITA3K::emu_addr(context, g.data + i * 2));
+        std::wstring s, name;
+        auto put = [&](uint32_t code, std::wstring &out)
+        {
+            if (code == 0xFFE6 || code == 0xFFE7 || code == g.name2) // 玩家名占位: 说话人名字里是原样记录的 (正文里的已被逐字绘制换成真名)
+            {
+                auto p = (uint16_t *)(uintptr_t)VITA3K::emu_addr(context, g.names[code == 0xFFE6 ? 0 : code == 0xFFE7 ? 1 : 2]);
+                for (int i = 0; i < 4 && p[i] != 0xFFFF && p[i] < cs.size(); i++)
+                    out += cs[p[i]];
+            }
+            else if (code && code < g.limit && code < cs.size())
+                out += cs[code];
+        };
+        size_t start = 0;
+        for (size_t i = 0; i < log.size(); i++)
+        {
+            auto code = log[i];
+            if (code == 0xFFF0)
+            {
+                name.clear(), i++, start = log.size(); // 页首的语音串: 0xFFF0 <音声选择符> <说话人> 0xFFFF (可能被记录两遍, 只留最后一遍)
+            }
+            else if (start == log.size())
+            {
+                if (code == 0xFFFF)
+                    start = i + 1;
+                else
+                    put(code, name);
+            }
+        }
+        if (!name.empty())
+            s = L"【" + name + L"】";
+        for (size_t i = start; i < log.size(); i++)
+        {
+            auto code = log[i];
+            if (code == 0xFFFB || code == 0xFFFD)
+                break;
+            if (code == 0xFFFF)
+            {
+                if (!s.empty())
+                    s += L'\n';
+            }
+            else
+                put(code, s);
+        }
+        while (s.size() && (s.back() == L'\n' || s.back() == L' '))
+            s.pop_back();
+        buffer->from(s);
+    }
+    template <int N>
+    void fStormLover(TextBuffer *buffer, HookParam *hp)
+    {
+        static std::wstring last;
+        auto s = buffer->strW();
+        if (last == s)
+            return buffer->clear();
+        last = s;
+    }
 }
 
 struct emfuncinfoX
@@ -1106,6 +1194,14 @@ static const emfuncinfoX emfunctionhooks_1[] = {
     // 花咲くまにまに
     {0x80028C22, {FULL_STRING | CODEC_UTF16, 0, 0, TPCSG00366, fPCSG00366, "PCSG00366"}},
     {0x8002E79E, {FULL_STRING | CODEC_UTF16, 0, 0, TPCSG00366, 0, "PCSG00366"}},
+    // STORM LOVER V
+    {0x8002F7D8, {CODEC_UTF16 | USING_CHAR, 0, 0, TStormLover_char<0>, 0, "PCSG00735"}},
+    {0x80065D08, {CODEC_UTF16 | USING_CHAR, 0, 0, TStormLover_char<0>, 0, "PCSG00735"}},
+    {0x8001EFDE, {FULL_STRING | CODEC_UTF16, 0, 0, TStormLover_page<0>, fStormLover<0>, "PCSG00735"}},
+    // STORM LOVER 2nd V
+    {0x800356BC, {CODEC_UTF16 | USING_CHAR, 0, 0, TStormLover_char<1>, 0, "PCSG00736"}},
+    {0x80075F54, {CODEC_UTF16 | USING_CHAR, 0, 0, TStormLover_char<1>, 0, "PCSG00736"}},
+    {0x80023D9A, {FULL_STRING | CODEC_UTF16, 0, 0, TStormLover_page<1>, fStormLover<1>, "PCSG00736"}},
     // 東京陰陽師 ～天現寺橋 怜の場合～
     {0x801408A2, {FULL_STRING, 0, 0, 0, FPCSG01124, "PCSG00631"}},
     // 下天の華 with 夢灯り 愛蔵版
