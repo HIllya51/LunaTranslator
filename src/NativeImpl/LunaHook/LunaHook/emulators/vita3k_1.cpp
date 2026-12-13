@@ -1059,22 +1059,6 @@ namespace
             return;
         cur += code;
     }
-    void TPCSG00668_char(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
-    {
-        auto code = (uint32_t)VITA3K::emu_arg(context).value(0) & 0xFFFF;
-        const auto &cs = LoadResCharSet(L"PS2COMMON") + LoadResCharSet(L"BAD_Apple_Wars");
-        if (code == 0 || code >= 0xDE1 || code >= cs.size())
-            return;
-        buffer->from_t<uint16_t>((uint16_t)cs[code]);
-    }
-    void TPCSG00491_char(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
-    {
-        auto code = (uint32_t)VITA3K::emu_arg(context).value(0) & 0xFFFF;
-        const auto &cs = LoadResCharSet(L"PS2COMMON") + LoadResCharSet(L"Prince_of_Stride");
-        if (code == 0 || code >= 0xDC3 || code >= cs.size())
-            return;
-        buffer->from_t<uint16_t>((uint16_t)cs[code]);
-    }
     void TPCSG00366(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
     {
         buffer->from(mages::readString((uintptr_t)VITA3K::emu_addr(context, (uint32_t)VITA3K::emu_arg(context).value(0)), 11));
@@ -1087,21 +1071,25 @@ namespace
             return buffer->clear();
         last = s;
     }
-    struct StormLover
+    // D3P / Idea Factory 系同一套脚本 VM: 文本是内联的 u16 字形索引流 (PS2COMMON + lt.bin 后缀), 每作只有后缀、字形上限和地址不同
+    struct GlyphLogGame
     {
         const wchar_t *suffix;
-        uint16_t limit, name2;      // 字形上限; 第三个玩家名占位码 (前两个固定为 0xFFE6/0xFFE7)
-        uint32_t flag, count, data; // 日志开关 / 条数 (u8) / 数据
-        uint32_t names[3];          // 玩家名 u16 表 (各 4 字, 0xFFFF 结束)
+        uint16_t limit, name2;      // 字形上限; 第三个玩家名占位码 (前两个固定为 0xFFE6/0xFFE7), 0 = 没有
+        uint32_t flag, count, data; // 整页文本取自引擎的"字形日志": 开关 / 条数 (u8) / 数据
+        uint32_t names[3];          // 玩家名 u16 表 (0xFFFF 结束)
     };
-    constexpr StormLover stormlovers[] = {
+    constexpr GlyphLogGame glyphlog_games[] = {
         {L"Storm_Lover_V", 0xE01, 0xFF08, 0x81182EEC, 0x811A38B0, 0x811A38B4, {0x812C3450, 0x812C345C, 0x812C3478}},
         {L"Storm_Lover_2nd_V", 0xE28, 0xFF0F, 0x8128BF2C, 0x812AF448, 0x812AF44C, {0x8140AFE8, 0x8140AFF4, 0x8140AFFA}},
+        {L"BAD_Apple_Wars", 0xDE1, 0, 0x811296E0, 0x81151020, 0x81151024, {0x811DBDC0, 0, 0}},
+        {L"Prince_of_Stride", 0xDC3, 0, 0x8117876C, 0x811996A0, 0x811996A4, {0x81200EC0, 0x81200ECC, 0}},
+        {L"Fortissimo", 0xDB8, 0, 0x8113E784, 0x81160580, 0x81160584, {0x812C1B28, 0x812C1B34, 0}},
     };
     template <int N>
-    void TStormLover_char(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
+    void TGlyphLog_char(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
     {
-        const auto &g = stormlovers[N];
+        const auto &g = glyphlog_games[N];
         auto code = (uint32_t)VITA3K::emu_arg(context).value(0) & 0xFFFF;
         const auto &cs = LoadResCharSet(L"PS2COMMON") + LoadResCharSet(g.suffix);
         if (code == 0 || code >= g.limit || code >= cs.size())
@@ -1109,9 +1097,9 @@ namespace
         buffer->from_t<uint16_t>((uint16_t)cs[code]);
     }
     template <int N>
-    void TStormLover_page(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
+    void TGlyphLog_page(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
     {
-        const auto &g = stormlovers[N];
+        const auto &g = glyphlog_games[N];
         if (!*(uint8_t *)(uintptr_t)VITA3K::emu_addr(context, g.flag))
             return; // 字形日志关闭时引擎不提交, 缓冲里是旧页
         const auto &cs = LoadResCharSet(L"PS2COMMON") + LoadResCharSet(g.suffix);
@@ -1122,10 +1110,10 @@ namespace
         std::wstring s, name;
         auto put = [&](uint32_t code, std::wstring &out)
         {
-            if (code == 0xFFE6 || code == 0xFFE7 || code == g.name2) // 玩家名占位: 说话人名字里是原样记录的 (正文里的已被逐字绘制换成真名)
+            if (code == 0xFFE6 || code == 0xFFE7 || (g.name2 && code == g.name2)) // 玩家名占位: 说话人名字里是原样记录的 (正文里的已被逐字绘制换成真名)
             {
                 auto p = (uint16_t *)(uintptr_t)VITA3K::emu_addr(context, g.names[code == 0xFFE6 ? 0 : code == 0xFFE7 ? 1 : 2]);
-                for (int i = 0; i < 4 && p[i] != 0xFFFF && p[i] < cs.size(); i++)
+                for (int i = 0; i < 8 && p[i] != 0xFFFF && p[i] < cs.size(); i++)
                     out += cs[p[i]];
             }
             else if (code && code < g.limit && code < cs.size())
@@ -1167,7 +1155,7 @@ namespace
         buffer->from(s);
     }
     template <int N>
-    void fStormLover(TextBuffer *buffer, HookParam *hp)
+    void fGlyphLog(TextBuffer *buffer, HookParam *hp)
     {
         static std::wstring last;
         auto s = buffer->strW();
@@ -1184,24 +1172,30 @@ struct emfuncinfoX
 };
 static const emfuncinfoX emfunctionhooks_1[] = {
     // BAD APPLE WARS
-    {0x800543BA, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00668_char, 0, "PCSG00668"}},
-    {0x800297A4, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00668_char, 0, "PCSG00668"}},
-    {0x80029C26, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00668_char, 0, "PCSG00668"}},
+    {0x800543BA, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<2>, 0, "PCSG00668"}},
+    {0x800297A4, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<2>, 0, "PCSG00668"}},
+    {0x80029C26, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<2>, 0, "PCSG00668"}},
+    {0x800191A6, {FULL_STRING | CODEC_UTF16, 0, 0, TGlyphLog_page<2>, fGlyphLog<2>, "PCSG00668"}},
     // プリンス・オブ・ストライド
-    {0x8006A948, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00491_char, 0, "PCSG00491"}},
-    {0x800262C4, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00491_char, 0, "PCSG00491"}},
-    {0x80025E68, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00491_char, 0, "PCSG00491"}},
+    {0x8006A948, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<3>, 0, "PCSG00491"}},
+    {0x800262C4, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<3>, 0, "PCSG00491"}},
+    {0x80025E68, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<3>, 0, "PCSG00491"}},
+    {0x8001677A, {FULL_STRING | CODEC_UTF16, 0, 0, TGlyphLog_page<3>, fGlyphLog<3>, "PCSG00491"}},
     // 花咲くまにまに
     {0x80028C22, {FULL_STRING | CODEC_UTF16, 0, 0, TPCSG00366, fPCSG00366, "PCSG00366"}},
     {0x8002E79E, {FULL_STRING | CODEC_UTF16, 0, 0, TPCSG00366, 0, "PCSG00366"}},
     // STORM LOVER V
-    {0x8002F7D8, {CODEC_UTF16 | USING_CHAR, 0, 0, TStormLover_char<0>, 0, "PCSG00735"}},
-    {0x80065D08, {CODEC_UTF16 | USING_CHAR, 0, 0, TStormLover_char<0>, 0, "PCSG00735"}},
-    {0x8001EFDE, {FULL_STRING | CODEC_UTF16, 0, 0, TStormLover_page<0>, fStormLover<0>, "PCSG00735"}},
+    {0x8002F7D8, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<0>, 0, "PCSG00735"}},
+    {0x80065D08, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<0>, 0, "PCSG00735"}},
+    {0x8001EFDE, {FULL_STRING | CODEC_UTF16, 0, 0, TGlyphLog_page<0>, fGlyphLog<0>, "PCSG00735"}},
     // STORM LOVER 2nd V
-    {0x800356BC, {CODEC_UTF16 | USING_CHAR, 0, 0, TStormLover_char<1>, 0, "PCSG00736"}},
-    {0x80075F54, {CODEC_UTF16 | USING_CHAR, 0, 0, TStormLover_char<1>, 0, "PCSG00736"}},
-    {0x80023D9A, {FULL_STRING | CODEC_UTF16, 0, 0, TStormLover_page<1>, fStormLover<1>, "PCSG00736"}},
+    {0x800356BC, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<1>, 0, "PCSG00736"}},
+    {0x80075F54, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<1>, 0, "PCSG00736"}},
+    {0x80023D9A, {FULL_STRING | CODEC_UTF16, 0, 0, TGlyphLog_page<1>, fGlyphLog<1>, "PCSG00736"}},
+    // フォルティッシモ
+    {0x80028E68, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<4>, 0, "PCSG01131"}},
+    {0x8005968A, {CODEC_UTF16 | USING_CHAR, 0, 0, TGlyphLog_char<4>, 0, "PCSG01131"}},
+    {0x80017AB2, {FULL_STRING | CODEC_UTF16, 0, 0, TGlyphLog_page<4>, fGlyphLog<4>, "PCSG01131"}},
     // 東京陰陽師 ～天現寺橋 怜の場合～
     {0x801408A2, {FULL_STRING, 0, 0, 0, FPCSG01124, "PCSG00631"}},
     // 下天の華 with 夢灯り 愛蔵版
