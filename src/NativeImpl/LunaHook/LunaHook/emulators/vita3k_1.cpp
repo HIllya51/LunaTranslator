@@ -1,4 +1,5 @@
 
+#include "mages/mages.h"
 #include "vita3k_1.h"
 
 namespace
@@ -1074,6 +1075,18 @@ namespace
             return;
         buffer->from_t<uint16_t>((uint16_t)cs[code]);
     }
+    void TPCSG00366(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
+    {
+        buffer->from(mages::readString((uintptr_t)VITA3K::emu_addr(context, (uint32_t)VITA3K::emu_arg(context).value(0)), 11));
+    }
+    void fPCSG00366(TextBuffer *buffer, HookParam *hp)
+    {
+        static std::wstring last;
+        auto s = buffer->strW();
+        if (last == s)
+            return buffer->clear();
+        last = s;
+    }
 }
 
 struct emfuncinfoX
@@ -1090,6 +1103,9 @@ static const emfuncinfoX emfunctionhooks_1[] = {
     {0x8006A948, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00491_char, 0, "PCSG00491"}},
     {0x800262C4, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00491_char, 0, "PCSG00491"}},
     {0x80025E68, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00491_char, 0, "PCSG00491"}},
+    // 花咲くまにまに
+    {0x80028C22, {FULL_STRING | CODEC_UTF16, 0, 0, TPCSG00366, fPCSG00366, "PCSG00366"}},
+    {0x8002E79E, {FULL_STRING | CODEC_UTF16, 0, 0, TPCSG00366, 0, "PCSG00366"}},
     // 東京陰陽師 ～天現寺橋 怜の場合～
     {0x801408A2, {FULL_STRING, 0, 0, 0, FPCSG01124, "PCSG00631"}},
     // 下天の華 with 夢灯り 愛蔵版

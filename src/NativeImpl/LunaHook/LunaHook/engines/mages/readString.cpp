@@ -21,6 +21,7 @@ namespace mages
             {L"charset_IwakuraAria", L""},
             {L"charset_9", L""},
             {L"charset_Famicom_Detective_Club", L""}, // Dump 0100A9501759E000 ファミコン探偵倶楽部 笑み男 发现此文件直接存在。
+            {L"charset_Hanasaku_Manimani", L""}, // 花咲くまにまに (Vita PCSG00366), 字表取自 eboot 内的 UTF-16 表
         };
         auto charset = LoadResCharSet(charsets[_idx].a);
         auto compound_charsA = LoadResData(charsets[_idx].b, L"COMPOUND_CHARS");

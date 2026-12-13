@@ -9,6 +9,7 @@ charset_SGHD CHARSET "resource/mages/charset_SGHD.txt"
 charset_IwakuraAria CHARSET "resource/mages/charset_IwakuraAria.txt"
 charset_9 CHARSET "resource/mages/charset_9.txt"
 charset_Famicom_Detective_Club CHARSET "resource/mages/charset_Famicom_Detective_Club.txt"
+charset_Hanasaku_Manimani CHARSET "resource/mages/charset_Hanasaku_Manimani.txt"
 
 compound_chars_SGHD COMPOUND_CHARS "resource/mages/compound_chars_SGHD.txt"
 compound_chars_default COMPOUND_CHARS "resource/mages/compound_chars_default.txt"
