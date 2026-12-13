@@ -1058,6 +1058,14 @@ namespace
             return;
         cur += code;
     }
+    void TPCSG00668_char(hook_context *context, HookParam *hp, TextBuffer *buffer, uintptr_t *split)
+    {
+        auto code = (uint32_t)VITA3K::emu_arg(context).value(0) & 0xFFFF;
+        const auto &cs = LoadResCharSet(L"PS2COMMON") + LoadResCharSet(L"BAD_Apple_Wars");
+        if (code == 0 || code >= 0xDE1 || code >= cs.size())
+            return;
+        buffer->from_t<uint16_t>((uint16_t)cs[code]);
+    }
 }
 
 struct emfuncinfoX
@@ -1066,6 +1074,10 @@ struct emfuncinfoX
     emfuncinfo info;
 };
 static const emfuncinfoX emfunctionhooks_1[] = {
+    // BAD APPLE WARS
+    {0x800543BA, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00668_char, 0, "PCSG00668"}},
+    {0x800297A4, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00668_char, 0, "PCSG00668"}},
+    {0x80029C26, {CODEC_UTF16 | USING_CHAR, 0, 0, TPCSG00668_char, 0, "PCSG00668"}},
     // 東京陰陽師 ～天現寺橋 怜の場合～
     {0x801408A2, {FULL_STRING, 0, 0, 0, FPCSG01124, "PCSG00631"}},
     // 下天の華 with 夢灯り 愛蔵版
