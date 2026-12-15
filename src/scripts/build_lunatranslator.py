@@ -444,6 +444,7 @@ if __name__ == "__main__":
         os.makedirs("../collect")
         for _ in (
             "LunaTranslator_x64",
+            "LunaTranslator_arm64",
             "LunaTranslator_x64_win7",
             # "LunaTranslator_x86_win7",
             "LunaTranslator_x86_winxp",
