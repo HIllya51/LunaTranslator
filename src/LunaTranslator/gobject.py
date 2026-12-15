@@ -3,6 +3,12 @@ from ctypes import c_void_p
 
 thisuserconfig = "userconfig"
 runtime_bit_64 = platform.architecture()[0] == "64bit"
+# Whether this process itself is arm64. platform.machine() reports the OS architecture, which is ARM64 even for an emulated x64 process.
+runtime_arm64 = "(ARM64)" in sys.version
+if runtime_arm64:
+    libcurl_dll = "libcurl-arm64.dll"
+else:
+    libcurl_dll = ("libcurl.dll", "libcurl-x64.dll")[runtime_bit_64]
 
 
 class unique_ptr(c_void_p):
@@ -107,7 +113,7 @@ runtime_for_xp = tuple(sys.version_info)[:2] == (3, 4)
 runtime_for_win10 = tuple(sys.version_info)[:2] >= (3, 9)
 
 if runtime_for_win10:
-    runtimedir = "runtime3.13-64"
+    runtimedir = ("runtime3.13-64", "runtime3.13-arm64")[runtime_arm64]
 elif runtime_for_xp:
     runtimedir = "runtime3.4-32"
 elif runtime_bit_64:

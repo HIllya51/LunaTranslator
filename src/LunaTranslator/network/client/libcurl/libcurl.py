@@ -15,7 +15,7 @@ from ctypes import (
     c_uint,
 )
 
-libcurl = CDLL(gobject.GetDllpath(("libcurl.dll", "libcurl-x64.dll")))
+libcurl = CDLL(gobject.GetDllpath(gobject.libcurl_dll))
 
 libcurl_Accept_Encoding = "gzip, deflate, br, zstd"
 
