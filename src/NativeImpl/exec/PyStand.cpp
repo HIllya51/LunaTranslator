@@ -23,7 +23,11 @@ extern "C"
 }
 
 #ifdef WIN10ABOVE
+#ifdef _M_ARM64
+#define RUNTIME L"runtime3.13-arm64"
+#else
 #define RUNTIME L"runtime3.13-64"
+#endif
 #else
 #if 0 // def WINXP
 #define RUNTIME L"runtime3.4-32"
