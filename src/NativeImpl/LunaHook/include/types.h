@@ -64,6 +64,9 @@ struct hook_context
 		uintptr_t retaddr;
 		BYTE base[1];
 	};
+	// x86/x64 CONTEXT conversion: only needed by LunaHook, which is injected into games. arm64 builds only LunaHost,
+	// whose hook_context layout matches x64 via _WIN64 (it shares data with the x64 LunaHook), so it needs no conversion.
+#ifndef _M_ARM64
 	void toPCONTEXT(PCONTEXT pcontext)
 	{
 #ifndef _WIN64
@@ -132,6 +135,7 @@ struct hook_context
 #endif
 		return context;
 	}
+#endif // _M_ARM64
 	static hook_context *fromBase(uintptr_t lpDataBase)
 	{
 		return (hook_context *)(lpDataBase - offsetof(hook_context, base));
