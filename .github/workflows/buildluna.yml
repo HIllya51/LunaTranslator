@@ -22,6 +22,13 @@ jobs:
           - arch: x64
             target: win10
             pythonversion: '3.13.13'  
+          # Native arm64 package (PyQt6). Built on an arm64 runner because pyrt must run an arm64 Python to collect the runtime.
+          # Also builds the x86/x64 LunaSubprocess and LunaHook, used to inject into x86/x64 games.
+          - arch: arm64
+            target: win10
+            pythonversion: '3.13.13'
+            os: windows-11-arm
+            hostarch: arm64
     steps:
       - uses: actions/checkout@v6
       - if: 0 && matrix.target == 'winxp'
@@ -57,11 +64,11 @@ jobs:
         with:
           python-version: 3.13.13
           architecture: x64
-      - run: C:\hostedtoolcache\windows\Python\3.13.13\x64\python src/scripts/build_lunatranslator.py cpp ${{ matrix.arch }} ${{ matrix.target }}
-      - run: C:\hostedtoolcache\windows\Python\3.13.13\x64\python src/scripts/build_lunatranslator.py hook ${{ matrix.arch }} ${{ matrix.target }}
+      - run: C:\hostedtoolcache\windows\Python\3.13.13\${{ matrix.hostarch || 'x64' }}\python src/scripts/build_lunatranslator.py cpp ${{ matrix.arch }} ${{ matrix.target }}
+      - run: C:\hostedtoolcache\windows\Python\3.13.13\${{ matrix.hostarch || 'x64' }}\python src/scripts/build_lunatranslator.py hook ${{ matrix.arch }} ${{ matrix.target }}
       - if: 1==1  || matrix.target != 'winxp'
-        run:  C:\hostedtoolcache\windows\Python\3.13.13\x64\python src/scripts/build_lunatranslator.py pyrt ${{ matrix.arch }} ${{ matrix.pythonversion }} ${{ matrix.target }}
-      - run:  C:\hostedtoolcache\windows\Python\3.13.13\x64\python src/scripts/build_lunatranslator.py merge ${{ matrix.arch }} ${{ matrix.target }}
+        run:  C:\hostedtoolcache\windows\Python\3.13.13\${{ matrix.hostarch || 'x64' }}\python src/scripts/build_lunatranslator.py pyrt ${{ matrix.arch }} ${{ matrix.pythonversion }} ${{ matrix.target }}
+      - run:  C:\hostedtoolcache\windows\Python\3.13.13\${{ matrix.hostarch || 'x64' }}\python src/scripts/build_lunatranslator.py merge ${{ matrix.arch }} ${{ matrix.target }}
 
       - uses: actions/upload-artifact@v7
         with:
