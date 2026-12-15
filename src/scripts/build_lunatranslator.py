@@ -152,7 +152,7 @@ def downloadLocaleEmulator():
     subprocess.run(f"curl -C - -LO {localeEmulatorFile}")
     subprocess.run(f"7z x -y {localeEmulatorFile.split('/')[-1]} -oLocaleEmulator")
 
-    p = subprocess.Popen("LocaleEmulator/LEInstaller.exe")
+    p = subprocess.Popen(os.path.abspath("LocaleEmulator/LEInstaller.exe"))
     while 1:
         if os.path.exists("LocaleEmulator/LECommonLibrary.dll"):
             break
