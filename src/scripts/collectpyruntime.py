@@ -14,6 +14,7 @@ rootDir = os.path.abspath(os.path.join(rootDir, "../../src"))
 pyversion = platform.python_version()
 pyversion2 = "".join(pyversion.split(".")[:2])
 x86 = platform.architecture()[0] == "32bit"
+arm64 = "(ARM64)" in sys.version
 runtime = r"pyrt\runtime"
 if x86:
     downlevel = r"C:\Windows\SysWOW64\downlevel"
@@ -109,7 +110,8 @@ with zipfile.ZipFile("pylibs.zip", "w") as zipf:
             end = end[5:]
         print(end)
         if end.lower().endswith(".py"):
-            if end == r"PyQt5\__init__.py":
+            if end in (r"PyQt5\__init__.py", r"PyQt6\__init__.py"):
+                pyqtname = end.split("\\")[0]
                 with open(dependency, "r") as ff:
                     s = ff.read()
                 dependency += ".1"
@@ -117,7 +119,9 @@ with zipfile.ZipFile("pylibs.zip", "w") as zipf:
                     ff.write(
                         s.replace(
                             "os.path.dirname(__file__)",
-                            r"os.path.join(os.path.dirname(os.path.dirname(__file__)), r'PyQt5\pylibs.zip')",
+                            r"os.path.join(os.path.dirname(os.path.dirname(__file__)), r'"
+                            + pyqtname
+                            + r"\pylibs.zip')",
                         )
                     )
             zipf.write(dependency, end)
@@ -173,6 +177,8 @@ copycheck(os.path.join(pyqtbindir, f"{qtver}Core.dll"), targetpyqtbindir)
 copycheck(os.path.join(pyqtbindir, f"{qtver}Svg.dll"), targetpyqtbindir)
 copycheck(os.path.join(pyqtbindir, f"{qtver}SvgWidgets.dll"), targetpyqtbindir)
 copycheck(os.path.join(pyqtdir, f"QtSvg.pyd"), targetpyqtdir)
+# Qt6 moved QSvgWidget into a separate QtSvgWidgets module (absent in Qt5, so copycheck skips it)
+copycheck(os.path.join(pyqtdir, f"QtSvgWidgets.pyd"), targetpyqtdir)
 copycheck(os.path.join(pyqtbindir, f"{qtver}Gui.dll"), targetpyqtbindir)
 
 copycheck(os.path.join(pyqtbindir, f"{qtver}Widgets.dll"), targetpyqtbindir)
@@ -236,7 +242,8 @@ def downloadfluentstyleplugin(arch, target):
             ff.write(src.read())
 
 
-downloadfluentstyleplugin("x86" if x86 else "x64", target)
+# There is no FluentUI3 plugin for arm64 (PyQt6); the app falls back to the base style without it
+downloadfluentstyleplugin("arm64" if arm64 else "x86" if x86 else "x64", target)
 
 
 if target == "winxp":
