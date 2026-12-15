@@ -238,9 +238,9 @@ def _hsl_to_rgb(h, s, l):
 def _hsl_invert_luminance(qimg: QImage) -> QImage:
     """HSL 只反转亮度（保留色相/饱和度）。灰阶像素（s=0）走快速路径——
     亮度反转等价于 255-r，避免整图纯 Python HSL 往返。"""
-    qimg = qimg.convertToFormat(QImage.Format_RGB32)
+    qimg = qimg.convertToFormat(QImage.Format.Format_RGB32)
     w, h = qimg.width(), qimg.height()
-    out = QImage(w, h, QImage.Format_RGB32)
+    out = QImage(w, h, QImage.Format.Format_RGB32)
     src = memoryview(qimg.bits().asarray(w * h * 4))
     dst = memoryview(out.bits().asarray(w * h * 4))
     for i in range(0, w * h * 4, 4):
@@ -313,7 +313,7 @@ class aboutwidget(QWidget):
 
     def __init__(self, *a):
         super().__init__(*a)
-        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setProperty("isCard", True)
         self.grid = QFormLayout(self)
         self.grid.setContentsMargins(16, 12, 16, 12)

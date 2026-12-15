@@ -72,15 +72,24 @@ def overridepathexists():
 def prepareqtenv():
 
     # pyqt5.15依赖AddDllDirectory来加载Qt，在Win7早期版本上无法成功，导致缺失dll，手动加载Qt可解。
-    qtdlls = ("Qt5Core.dll", "Qt5Gui.dll", "Qt5Widgets.dll", "Qt5Svg.dll")
+    # The arm64 build uses PyQt6 (PyQt5 has no arm64 wheels); its layout is PyQt6/Qt6/{bin,plugins}.
+    # In Qt6, QSvgWidget lives in a separate Qt6SvgWidgets.dll (Qt5 has no such file).
+    qtdlls = ("Core.dll", "Gui.dll", "Widgets.dll", "Svg.dll", "SvgWidgets.dll")
     if not gobject.runtime_for_xp:
-        qtdir = "{}/PyQt5/Qt5/bin".format(gobject.runtimedir)
-        if os.path.isdir(qtdir):
-            for _ in qtdlls:
-                windows.LoadLibrary(os.path.join(qtdir, _))
+        for qtver in ("Qt5", "Qt6"):
+            qtdir = "{}/Py{}/{}/bin".format(gobject.runtimedir, qtver, qtver)
+            if os.path.isdir(qtdir):
+                for _ in qtdlls:
+                    dll = os.path.join(qtdir, qtver + _)
+                    if os.path.isfile(dll):
+                        windows.LoadLibrary(dll)
 
     from qtsymbols import QApplication, isqt5, Qt, QFont, QLocale
 
+    if not isqt5:
+        plgs = "{}/PyQt6/Qt6/plugins".format(gobject.runtimedir)
+        if os.path.exists(plgs):
+            QApplication.addLibraryPath(plgs)
     if isqt5:
     
         # 中文字符下不能自动加载
@@ -252,7 +261,7 @@ def checkrunning(args):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
         msg_box.setDefaultButton(QMessageBox.StandardButton.No)
-        if msg_box.exec_() != QMessageBox.StandardButton.Yes:
+        if msg_box.exec() != QMessageBox.StandardButton.Yes:
             os._exit(0)
 
 

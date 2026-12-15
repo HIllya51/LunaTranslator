@@ -52,7 +52,7 @@ _DIALOG_MAX_WIDTH = 548
 
 
 def _is_dark():
-    return QApplication.palette().color(QPalette.Window).lightness() < 128
+    return QApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
 
 
 def _dialog_border_color(dark):
@@ -123,7 +123,7 @@ class ExMessageBox(QMessageBox):
         titlelabel.setWordWrap(True)
         titlefont = titlelabel.font()
         titlefont.setPixelSize(_TITLE_FONT_PX)
-        titlefont.setWeight(QFont.DemiBold)
+        titlefont.setWeight(QFont.Weight.DemiBold)
         titlelabel.setFont(titlefont)
         inner.addWidget(titlelabel)
         inner.addSpacing(_TITLE_CONTENT_GAP)
@@ -248,7 +248,7 @@ class ExMessageBox(QMessageBox):
         if self._card is None or self._buttonarea is None:
             return
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         cardrect = QRect(self.rect()).adjusted(
             _SHADOW_MARGIN, _SHADOW_MARGIN, -_SHADOW_MARGIN, -_SHADOW_MARGIN
@@ -279,11 +279,11 @@ class ExMessageBox(QMessageBox):
         toparea.setBottom(splity)
         painter.fillRect(
             toparea,
-            self.palette().color(QPalette.Base) if dark else QColor(Qt.GlobalColor.white),
+            self.palette().color(QPalette.ColorRole.Base) if dark else QColor(Qt.GlobalColor.white),
         )
         bottomarea = QRect(cardrect)
         bottomarea.setTop(splity)
-        painter.fillRect(bottomarea, self.palette().color(QPalette.Window))
+        painter.fillRect(bottomarea, self.palette().color(QPalette.ColorRole.Window))
         painter.setClipping(False)
         painter.setPen(QPen(_dialog_border_color(dark), 1.0))
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -302,12 +302,12 @@ class ExMessageBox(QMessageBox):
 
     def event(self, e):
         # 拦截 QMessageBox 的 event，避免其在 LayoutRequest 时强制触发 updateSize()
-        if e.type() == QEvent.LayoutRequest:
+        if e.type() == QEvent.Type.LayoutRequest:
             return QDialog.event(self, e)
         return QMessageBox.event(self, e)
 
     def eventFilter(self, watched, event):
-        if self._overlay is not None and event.type() == QEvent.Resize:
+        if self._overlay is not None and event.type() == QEvent.Type.Resize:
             self._overlay.setGeometry(watched.rect())
         return QMessageBox.eventFilter(self, watched, event)
 

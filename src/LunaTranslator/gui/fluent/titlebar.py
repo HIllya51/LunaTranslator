@@ -33,7 +33,7 @@ from myutils.config import _TR
 def _caption_icon_font(pixel_size=11):
     font = QFont("Segoe Fluent Icons")
     font.setPixelSize(pixel_size)
-    font.setStyleStrategy(QFont.PreferAntialias)
+    font.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
     return font
 
 
@@ -41,7 +41,7 @@ def _create_caption_button(parent, object_name, glyph, width=46, pixel_size=11):
     button = QToolButton(parent)
     button.setObjectName(object_name)
     button.setAutoRaise(True)
-    button.setToolButtonStyle(Qt.ToolButtonTextOnly)
+    button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
     button.setFont(_caption_icon_font(pixel_size))
     button.setText(glyph)
     button.setFixedSize(width, 40)
@@ -94,7 +94,7 @@ class FluentTitleBar(QWidget):
         super().__init__(parent or window)
         self.setObjectName("fluent-title-bar")
         self.setFixedHeight(40)
-        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         self._window = window
 

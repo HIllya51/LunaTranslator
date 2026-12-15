@@ -42,7 +42,10 @@ from qtsymbols import (
     QWidget,
     pyqtSignal,
 )
-from PyQt5.QtGui import QLinearGradient
+try:
+    from PyQt5.QtGui import QLinearGradient
+except ImportError:
+    from PyQt6.QtGui import QLinearGradient
 from myutils.config import _TR
 
 # ---- 常量（同 excarousel.cpp 匿名命名空间）----
@@ -83,7 +86,7 @@ def _resolve_accent_color(w):
         if isinstance(col, QColor) and col.isValid():
             return col
     if w is not None:
-        hl = w.palette().color(QPalette.Active, QPalette.Highlight)
+        hl = w.palette().color(QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight)
         if hl.isValid():
             return hl
     return QColor(0, 120, 215)
@@ -230,7 +233,7 @@ class CarouselNavButton(QToolButton):
         if self._pressed:
             r.adjust(1.0, 1.0, -1.0, -1.0)
 
-        fill = QColor(self.palette().color(QPalette.Button))
+        fill = QColor(self.palette().color(QPalette.ColorRole.Button))
         if self._pressed:
             alpha = 245
         elif self._hovered:
@@ -239,14 +242,14 @@ class CarouselNavButton(QToolButton):
             alpha = 190
         fill.setAlpha(alpha)
 
-        painter.setPen(QPen(self.palette().color(QPalette.Mid), 1.0))
+        painter.setPen(QPen(self.palette().color(QPalette.ColorRole.Mid), 1.0))
         painter.setBrush(fill)
         painter.drawEllipse(r)
 
         font = QFont("Segoe Fluent Icons")
         font.setPixelSize(16)
         painter.setFont(font)
-        painter.setPen(self.palette().color(QPalette.ButtonText))
+        painter.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
         painter.drawText(
             r, Qt.AlignmentFlag.AlignCenter,
             CarouselNavButton._ARROW_GLYPHS.get(
@@ -350,7 +353,7 @@ class CarouselPips(QWidget):
 
         # 动态跟随当前主题强调色（联动全局与调色板）
         accent = _resolve_accent_color(self)
-        isDark = self.palette().color(QPalette.Window).lightness() < 128
+        isDark = self.palette().color(QPalette.ColorRole.Window).lightness() < 128
 
         totalWidth = self._count * _PIP_SLOT_WIDTH
         startX = (self.width() - totalWidth) / 2.0

@@ -365,7 +365,7 @@ class RippleWidget(QWidget):
 
             pen = QPen(QBrush(outer_glow), 12)
             painter.setPen(pen)
-            painter.setBrush(Qt.NoBrush)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawEllipse(center, int(radius), int(radius))
 
             # 2. 主圆环（明亮的线条）

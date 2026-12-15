@@ -194,7 +194,7 @@ class ItemWidget(QWidget):
             return
         e.acceptProposedAction()
         # 按落点在目标中心的哪一侧决定插前/插后
-        self.droppedgame.emit(uid, self.gameuid, e.pos().x() < self.width() / 2)
+        self.droppedgame.emit(uid, self.gameuid, eventpos(e).x() < self.width() / 2)
 
     def focusOut(self):
         self.isfucked = False

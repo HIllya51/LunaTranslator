@@ -22,6 +22,7 @@ from qtsymbols import (
     QSizePolicy,
     Qt,
     QTimer,
+    eventpos,
     QTreeWidget,
     QVBoxLayout,
     QWidget,
@@ -218,7 +219,7 @@ class FluentSettingTree(QTreeWidget):
         if idx1 < 0:
             e.ignore()
             return
-        pos = e.pos()
+        pos = eventpos(e)
         dst = self.itemAt(pos)
         if dst is None:
             # 落在内容之下：移到末尾

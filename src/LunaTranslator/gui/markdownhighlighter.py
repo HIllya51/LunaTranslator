@@ -392,7 +392,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
                 formatRange.format = self.MARKDOWN_KWS_FORMAT["Header"]
                 formatRange.length = prevCursor.block().length()
                 formatRange.start = 0
-                prevCursor.block().layout().setAdditionalFormats([formatRange])
+                prevCursor.block().layout().setFormats([formatRange])
             self.setFormat(
                 mo.start() + strt, mo.end() - mo.start(), self.MARKDOWN_KWS_FORMAT["HR"]
             )
@@ -410,7 +410,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
                 formatRange.format = self.MARKDOWN_KWS_FORMAT["Header"]
                 formatRange.length = prevCursor.block().length()
                 formatRange.start = 0
-                prevCursor.block().layout().setAdditionalFormats([formatRange])
+                prevCursor.block().layout().setFormats([formatRange])
             self.setFormat(
                 mo.start() + strt, mo.end() - mo.start(), self.MARKDOWN_KWS_FORMAT["HR"]
             )

@@ -89,13 +89,13 @@ class ImageDelegate(QStyledItemDelegate):
                 QPainter.RenderHint.Antialiasing
                 | QPainter.RenderHint.TextAntialiasing)
             r = QRectF(opt.rect).adjusted(1.0, 1.0, -1.0, -1.0)
-            painter.setPen(QPen(opt.palette.color(QPalette.Mid), 1.0))
+            painter.setPen(QPen(opt.palette.color(QPalette.ColorRole.Mid), 1.0))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(r, 6, 6)
             font = QFont("Segoe Fluent Icons")
             font.setPixelSize(max(12, int(min(r.width(), r.height()) * 0.35)))
             painter.setFont(font)
-            painter.setPen(opt.palette.color(QPalette.Text))
+            painter.setPen(opt.palette.color(QPalette.ColorRole.Text))
             painter.drawText(r, Qt.AlignmentFlag.AlignCenter, "")
             painter.restore()
             return
@@ -1045,7 +1045,7 @@ class _gamelistnav(FluentNavTree):
         if src is None:
             e.ignore()
             return
-        pos = e.pos()
+        pos = eventpos(e)
         top_only = src.parent() is None
         cands = self._visible_candidates(top_only=top_only)
         if not cands:
@@ -1155,7 +1155,7 @@ class _gridpage(QWidget):
         self._settings_scroll = makescroll()
         self._settings_panel_inner = QWidget()
         # 大卡（同 FluentCard/makecardrow 配方：插件渲染 WinUI 圆角卡底）
-        self._settings_panel_inner.setAttribute(Qt.WA_StyledBackground, True)
+        self._settings_panel_inner.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._settings_panel_inner.setProperty("isCard", True)
         self._settings_scroll.setWidget(self._settings_panel_inner)
         _sl.addWidget(self._settings_scroll)
@@ -1325,7 +1325,7 @@ class _gridpage(QWidget):
         e.acceptProposedAction()
         uid = txt.split(":", 1)[1]
         # 内容坐标（viewport + 滚动偏移）
-        p = self.flow.mapFrom(self, e.pos())
+        p = self.flow.mapFrom(self, eventpos(e))
         p = QPoint(
             p.x() + self.flow.horizontalScrollBar().value(),
             p.y() + self.flow.verticalScrollBar().value(),

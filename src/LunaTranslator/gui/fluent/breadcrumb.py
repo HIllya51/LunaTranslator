@@ -42,7 +42,7 @@ _ICON_CHEVRON_LEFT = "\ue76b"    # ChevronLeft
 
 
 def _is_dark_palette(palette):
-    return palette.color(QPalette.Window).lightness() < 128
+    return palette.color(QPalette.ColorRole.Window).lightness() < 128
 
 
 class _BreadcrumbButton(QToolButton):
@@ -96,8 +96,8 @@ class _BreadcrumbButton(QToolButton):
         painter.setFont(text_font)
         fm = QFontMetrics(text_font)
         text_color = self.palette().color(
-            QPalette.Active if self.isEnabled() else QPalette.Disabled,
-            QPalette.WindowText,
+            QPalette.ColorGroup.Active if self.isEnabled() else QPalette.ColorGroup.Disabled,
+            QPalette.ColorRole.WindowText,
         )
         if self.isEnabled() and not current and not self.underMouse():
             # 常规祖先项：次级文字色（约 72% alpha）
@@ -206,8 +206,8 @@ class ExBreadcrumbBar(QWidget):
         chevron_font.setPixelSize(13)
         painter.setFont(chevron_font)
         chevron_color = self.palette().color(
-            QPalette.Active if self.isEnabled() else QPalette.Disabled,
-            QPalette.WindowText,
+            QPalette.ColorGroup.Active if self.isEnabled() else QPalette.ColorGroup.Disabled,
+            QPalette.ColorRole.WindowText,
         )
         chevron_color.setAlphaF(chevron_color.alphaF() * 0.65)
         painter.setPen(chevron_color)

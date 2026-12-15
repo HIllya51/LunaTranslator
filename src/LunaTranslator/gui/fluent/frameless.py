@@ -141,8 +141,8 @@ class FluentFramelessWindowMixin:
 
     def _fluent_reembed_titlebar(self):
         bar = getattr(self, "_fluent_title_bar", None)
-        if bar is not None and bar.testAttribute(Qt.WA_NativeWindow):
-            bar.setAttribute(Qt.WA_NativeWindow, False)
+        if bar is not None and bar.testAttribute(Qt.WidgetAttribute.WA_NativeWindow):
+            bar.setAttribute(Qt.WidgetAttribute.WA_NativeWindow, False)
             bar.hide()
             bar.show()
 
