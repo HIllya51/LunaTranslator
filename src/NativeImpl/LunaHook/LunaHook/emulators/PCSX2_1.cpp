@@ -2579,11 +2579,11 @@ namespace
         SLPM65368M(s.c_str());
         buffer->clear();
     }
-    // loverevo / kazoku3D (D3P h3d 系, 俺の下でAGAKE・家族計画) 共用的文本编码: 自定义 2 字节码 (lead 0xA0-0xDF, trail 0x40-0x7B)
-    // → idx=(lead-0xA0)*60+(trail-0x40) → 游戏自己的字形表 (u16 大端 SJIS 码, 0x3030 结束) 得 SJIS; 也兼容明文 SJIS;
-    // '^' = 换行; 其余 ASCII 控制码不渲染。渲染器每个文本框每帧都会带整句进来, 用 lru 去重
     static std::string Hfu2Decode(const uint8_t *p, int maxlen, uint32_t table, int limit)
     {
+        // loverevo / kazoku3D (D3P h3d 系, 俺の下でAGAKE・家族計画) 共用的文本编码: 自定义 2 字节码 (lead 0xA0-0xDF, trail 0x40-0x7B)
+        // → idx=(lead-0xA0)*60+(trail-0x40) → 游戏自己的字形表 (u16 大端 SJIS 码, 0x3030 结束) 得 SJIS; 也兼容明文 SJIS;
+        // '^' = 换行; 其余 ASCII 控制码不渲染。渲染器每个文本框每帧都会带整句进来, 用 lru 去重
         std::string s;
         for (int i = 0; i < maxlen;)
         {
