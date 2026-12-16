@@ -180,7 +180,6 @@ bool InsertMinkHook()
   hp.type = USING_SPLIT | DATA_INDIRECT | USING_CHAR; // 0x18
   hp.text_fun = SpecialHookMink;
   return NewHook(hp, "Mink");
-
 }
 
 bool Mink2::attach_function()
@@ -288,9 +287,40 @@ static bool MdePink()
   };
   return NewHook(hp, "MdePink");
 }
+static bool M3()
+{
+  // Realize Me
+  const BYTE pattern[] = {
+      0x8a, 0x01,
+      0x41,
+      0x3c, 0x81,
+      0x89, XX, XX, XX,
+      0x89, XX, XX, XX,
+      0x72, XX,
+      0x3c, 0x9f,
+      0x76, XX,
+      0x3c, 0xe0,
+      0x72, XX,
+      0x3c, 0xfc,
+      0x77, XX,
+      0x33, 0xd2,
+      0x8a, 0x11,
+      0xc1, 0xe0, 0x08,
+      0x03, 0xc2,
+      0x41};
+  auto addr = MemDbg::findBytes(pattern, sizeof(pattern), processStartAddress, processStopAddress);
+  if (!addr)
+    return false;
+  HookParam hp;
+  hp.address = addr;
+  hp.offset = regoffset(ecx);
+  hp.codepage = 932;
+  hp.type = USING_STRING;
+  return NewHook(hp, "Mink");
+}
 bool Mink::attach_function()
 {
-  return MdePink() || MINK2() || InsertMinkHook();
+  return MdePink() || MINK2() || InsertMinkHook() || M3();
 }
 
 bool Mink3::attach_function()
