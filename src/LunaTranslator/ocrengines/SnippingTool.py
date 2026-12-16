@@ -1,4 +1,4 @@
-import html, gobject
+import html, NativeUtils, gobject
 from qtsymbols import *
 from gui.fluent.messagebox import ExMessageBox
 from ctypes import Structure, c_float, c_int32, c_int64
