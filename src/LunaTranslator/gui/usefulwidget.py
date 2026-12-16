@@ -1282,7 +1282,7 @@ def check_grid_append(grids: "list[list]", minlen=None):
     return notx
 
 
-def D_getcolorbutton(parent, d, key, callback, alpha=False, tips="颜色", default=None):
+def D_getcolorbutton(parent, d, key, callback, alpha=True, tips="颜色", default=None):
     return lambda: ColorButton(
         parent, d, key, callback, alpha=alpha, tips=tips, default=default
     )

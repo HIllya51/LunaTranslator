@@ -740,7 +740,6 @@ def setTabcishu_l(self):
             globalconfig,
             "hovercolor",
             callback=gobject.base.translation_ui.translate_text.sethovercolor,
-            alpha=True,
             default="#80000000",
             tips="鼠标悬停_颜色设置",
         ),
