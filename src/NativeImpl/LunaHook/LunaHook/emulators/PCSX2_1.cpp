@@ -233,8 +233,16 @@ namespace
     }
     void SLPM66543(TextBuffer *buffer, HookParam *hp)
     {
-        StringFilter(buffer, TEXTANDLEN("fc"));
-        StringFilter(buffer, TEXTANDLEN("\\c(say)"));
+        auto s = buffer->strA();
+        strReplace(s, "\\n\n");
+        auto __ = strSplit(s, "\n");
+        s = __[0];
+        strReplace(s, "\\b");
+        s = re::sub(s, R"(\\c\(.*?\))");
+        s = re::sub(s, R"(\\v\(.*?\))");
+        if(all_ascii(s.substr(0, 4)))
+            return buffer->clear();
+        buffer->from(s);
     }
     void SLPS25483(TextBuffer *buffer, HookParam *hp)
     {
@@ -3070,7 +3078,7 @@ static const emfuncinfoX emfunctionhooks_1[] = {
     // きまぐれストロベリーカフェ
     {0x2151f0, {DIRECT_READ, 0, 0, SLPM66344<0x2151f0, 0x215215, 0x21523a>, 0, "SLPM-65381"}},
     // Yo-Jin-Bo ～運命のフロイデ～
-    {0x20ee28, {0, PCSX2_REG_OFFSET(t4), 0, 0, SLPM66543, "SLPM-66543"}},
+    {0x20EE00, {FULL_STRING, PCSX2_REG_OFFSET(t4), 0, 0, SLPM66543, "SLPM-66543"}},
     // 永遠のアセリア −この大地の果てで−
     {0x141A80, {0, PCSX2_REG_OFFSET(t7), 0, 0, SLPS25468, "SLPS-25468"}},
     // IZUMO コンプリート
