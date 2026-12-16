@@ -195,7 +195,10 @@ class githubheatmaphelper:
 
             # 逻辑：如果本周六的月份与左边那一周周六的月份不同，说明本周是该月的起始周
             if current_week_sat.month() != left_week_sat.month():
-                month_name = QDate.shortMonthName(current_week_sat.month())
+                # QDate.shortMonthName was removed in Qt6; in Qt5 it is equivalent to this.
+                month_name = QLocale.system().monthName(
+                    current_week_sat.month(), QLocale.FormatType.ShortFormat
+                )
                 text_width = metrics.horizontalAdvance(month_name)
 
                 if x + text_width + 5 < last_drawn_label_left_x:
@@ -254,7 +257,7 @@ class githubheatmaphelper:
             t = xt(target_date)
             if _:
                 t += "\n" + _
-            QToolTip.showText(event.globalPos(), t, self.parent)
+            QToolTip.showText(eventglobalpos(event), t, self.parent)
         else:
             QToolTip.hideText()
 

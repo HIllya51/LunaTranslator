@@ -82,7 +82,7 @@ class FluentCardSeparator(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(1)
-        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         self.hide()
 
     def paintEvent(self, _):
@@ -107,7 +107,7 @@ def _is_dark_theme(w: QWidget):
                 return int(cs) == 1
             except Exception:
                 pass
-    return w.palette().color(QPalette.Window).lightness() < 128
+    return w.palette().color(QPalette.ColorRole.Window).lightness() < 128
 
 
 def _pagecard_colors(w: QWidget):
@@ -116,14 +116,14 @@ def _pagecard_colors(w: QWidget):
     (≈41) + 白@0x12 描边（插件 pane 的 frameColorLight——偏白，与
     Gallery 暗色页卡一致）。"""
     if _is_dark_theme(w):
-        wc = w.palette().color(QPalette.Window)
+        wc = w.palette().color(QPalette.ColorRole.Window)
         fill = QColor(
             round(wc.red() + (255 - wc.red()) * 0.04),
             round(wc.green() + (255 - wc.green()) * 0.04),
             round(wc.blue() + (255 - wc.blue()) * 0.04))
         border = QColor(255, 255, 255, 0x12)
     else:
-        fill = QColor(w.palette().color(QPalette.Base))
+        fill = QColor(w.palette().color(QPalette.ColorRole.Base))
         border = QColor(0xE9, 0xE9, 0xE9)
     return fill, border
 
@@ -134,9 +134,9 @@ def _contentcard_colors(w: QWidget):
     暗色白@13 叠 Base），描边 = cardStrokeColorBalanced（#E9E9E9 /
     #252525，不透明）。"""
     dark = _is_dark_theme(w)
-    base = QColor(w.palette().color(QPalette.Base))
+    base = QColor(w.palette().color(QPalette.ColorRole.Base))
     if base.alpha() == 0:
-        base = QColor(w.palette().color(QPalette.Window))
+        base = QColor(w.palette().color(QPalette.ColorRole.Window))
     if base.alpha() == 0:
         base = QColor(0x1E, 0x1E, 0x1E) if dark else QColor(0xFF, 0xFF, 0xFF)
     card = QColor(255, 255, 255, 13) if dark else QColor(255, 255, 255, 179)
@@ -156,14 +156,14 @@ class FluentPageCard(QWidget):
 
     def paintEvent(self, e):
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         fill, border = _pagecard_colors(self)
         path = QPainterPath()
         path.addRoundedRect(
             QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 4, 4)
         painter.fillPath(path, fill)
         painter.setPen(QPen(border, 1.0))
-        painter.setBrush(Qt.NoBrush)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(path)
 
 
@@ -185,7 +185,7 @@ class FluentSquarePane(QWidget):
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         painter.fillRect(rect, fill)
         painter.setPen(QPen(border, 1.0))
-        painter.setBrush(Qt.NoBrush)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(rect)
 
 
@@ -195,7 +195,7 @@ def apply_pivot_bar_style(bar: QTabBar):
     插件 PE_FrameTabBarBase 空实现不画、紧凑排布（不均分宽度；
     需均分的调用方随后自行 setExpanding(True)）。"""
     bar.setProperty("tabBarStyle", TABBAR_STYLE_PIVOT_GROW)
-    bar.setAttribute(Qt.WA_StyledBackground, False)
+    bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
     bar.setDrawBase(True)
     bar.setExpanding(False)
 
@@ -204,7 +204,7 @@ def apply_segmented_slide_bar_style(bar: QTabBar):
     """裸 QTabBar 的 Segmented_Slide 配置：分段容器底（带
     WA_StyledBackground 时插件画容器）+ 选中段实心拇指滑动过渡。"""
     bar.setProperty("tabBarStyle", TABBAR_STYLE_SEGMENTED_SLIDE)
-    bar.setAttribute(Qt.WA_StyledBackground, True)
+    bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
     bar.setDrawBase(False)
     bar.setExpanding(False)
 
@@ -227,7 +227,7 @@ class FluentPaneTabWidget(LTabWidget):
         bar.setProperty("tabBarStyle", tabbar_style)
         # 无底文字页签：bar 无样式化底（drawBase 默认值经插件
         # PE_FrameTabBarBase 空实现不画任何东西）
-        bar.setAttribute(Qt.WA_StyledBackground, False)
+        bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
         bar.setDrawBase(True)
         # pane 清零：面板由页自带，插件 pane 内边距不叠加
         self.setStyleSheet(
@@ -253,7 +253,7 @@ def make_content_card(w, margins=(16, 8, 16, 16)):
     """内容卡（isCard）包裹——Gallery propertiesCard 同款；
     margins 默认 (16, 8, 16, 16)：内容距卡左右 16、顶 8（bar 下移）、底 16。"""
     card = QWidget()
-    card.setAttribute(Qt.WA_StyledBackground, True)
+    card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
     card.setProperty("isCard", True)
     lay = QVBoxLayout(card)
     lay.setContentsMargins(*margins)
@@ -340,14 +340,14 @@ class _NoPaneTabWidget(QTabWidget):
         current_overlay.setPixmap(current_pixmap)
         current_overlay.setScaledContents(False)
         current_overlay.setGeometry(area)
-        current_overlay.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        current_overlay.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         current_overlay.show()
         current_overlay.raise_()
 
         next_overlay = QLabel(stack)
         next_overlay.setPixmap(next_pixmap)
         next_overlay.setScaledContents(False)
-        next_overlay.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        next_overlay.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 
         # 纵向滑动：前进（索引增大）= 旧页上移出、新页自下方进入
         forward = index > self._last_index

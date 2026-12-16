@@ -21,3 +21,12 @@ except:
     isqt5 = False
 
 qVersionX = tuple((int(_) for _ in qVersion().split('.')))
+
+
+# Qt6 removed the integer pos()/globalPos() accessors from mouse/drop events in favour of position()/globalPosition() (QPointF).
+def eventpos(event):
+    return event.pos() if isqt5 else event.position().toPoint()
+
+
+def eventglobalpos(event):
+    return event.globalPos() if isqt5 else event.globalPosition().toPoint()

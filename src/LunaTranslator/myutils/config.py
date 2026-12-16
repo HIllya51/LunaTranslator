@@ -652,11 +652,12 @@ def checkintegrity():
         "DirectML.dll" if runtime_for_win10 else None,
         "CVUtils.dll",
         "bass.dll",
-        "bass_spx.dll",
-        "bass_aac.dll",
+        # bass_spx/bass_aac have no arm64 builds
+        "bass_spx.dll" if not gobject.runtime_arm64 else None,
+        "bass_aac.dll" if not gobject.runtime_arm64 else None,
     ]
 
-    dll3264.append(("libcurl.dll", "libcurl-x64.dll")[runtime_bit_64])
+    dll3264.append(gobject.libcurl_dll)
 
     flist = []
     for f in dll3264:

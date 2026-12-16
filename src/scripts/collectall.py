@@ -81,7 +81,7 @@ copycheck("./LunaTranslator", targetdir)
 copycheck(r".\files", targetdir)
 copycheck(pyrt, targetdir + "/files")
 if target == "win10":
-    runtimedir = "runtime3.13-64"
+    runtimedir = "runtime3.13-arm64" if arch == "arm64" else "runtime3.13-64"
 elif 0 and target == "winxp":
     runtimedir = "runtime3.4-32"
 elif arch == "x64":

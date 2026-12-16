@@ -857,7 +857,7 @@ class MySwitch(QCheckBox):
         if not self.isVisible():
             # 显示前同步插件的状态跟踪属性：否则首帧绘制会当作 off→on 状态
             # 变化，播放 150ms 切换动画（初始化为 On 的开关每次显示都闪一下）
-            state = int(QStyle.State_Enabled) | (int(QStyle.State_On) if check else 0)
+            state = int(QStyle.StateFlag.State_Enabled) | (int(QStyle.StateFlag.State_On) if check else 0)
             self.setProperty("_q_stylestate", state)
 
     def event(self, a0: QEvent) -> bool:
@@ -2080,7 +2080,7 @@ def request_delete_ok(parent: QWidget = None, cache=None, title="确认删除"):
         dont_ask_checkbox = QCheckBox(_TR("本次运行期间不再询问"), msg_box)
         msg_box.setCheckBox(dont_ask_checkbox)
 
-    reply = msg_box.exec_()
+    reply = msg_box.exec()
     if reply == QMessageBox.StandardButton.Yes:
         if cache and dont_ask_checkbox.isChecked():
             _request_delete_ok_cache[cache] = 1
@@ -2105,7 +2105,7 @@ def request_for_something(parent: QWidget = None, cache=None, title="确认删�
         dont_ask_checkbox.setChecked(True)
         msg_box.setCheckBox(dont_ask_checkbox)
 
-    reply = msg_box.exec_()
+    reply = msg_box.exec()
     if dont_ask_checkbox.isChecked():
         _request_delete_ok_cache[cache] = reply == QMessageBox.StandardButton.Yes
     return reply == QMessageBox.StandardButton.Yes
@@ -2506,7 +2506,7 @@ class GroupCardWidget(QWidget):
 
     def __init__(self, title="", widget=None, parent=None):
         super().__init__(parent)
-        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setProperty("isCard", True)
         self._vlay = QVBoxLayout(self)
         self._vlay.setContentsMargins(12, 12, 12, 12)
@@ -2555,7 +2555,7 @@ def makecardrow(label, *controls, fill=False):
     fill=True 时控件区横向填满卡片（路径编辑等宽输入框用）。
     返回卡片 QWidget，可直接作为网格项使用。"""
     card = QWidget()
-    card.setAttribute(Qt.WA_StyledBackground, True)
+    card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
     card.setProperty("isCard", True)
     card.setMinimumHeight(48)
     lay = QHBoxLayout(card)
@@ -3142,8 +3142,8 @@ class ClickableLine(QLineEdit):
             opt = QStyleOptionFrame()
             self.initStyleOption(opt)
             style = self.style()
-            style.drawPrimitive(QStyle.PE_PanelLineEdit, opt, painter, self)
-            cr = style.subElementRect(QStyle.SE_LineEditContents, opt, self)
+            style.drawPrimitive(QStyle.PrimitiveElement.PE_PanelLineEdit, opt, painter, self)
+            cr = style.subElementRect(QStyle.SubElement.SE_LineEditContents, opt, self)
             tm = self.textMargins()
             cr.adjust(tm.left(), tm.top(), -tm.right(), -tm.bottom())
             fm = self.fontMetrics()
@@ -3153,11 +3153,11 @@ class ClickableLine(QLineEdit):
             style.drawItemText(
                 painter,
                 cr,
-                self.alignment() | Qt.AlignVCenter,
+                self.alignment() | Qt.AlignmentFlag.AlignVCenter,
                 self.palette(),
                 self.isEnabled(),
                 stars,
-                QPalette.Text,
+                QPalette.ColorRole.Text,
             )
             # PyQt5 的 QPainter 不随作用域自动析构，必须显式 end()，
             # 否则 painter 带 active 状态活到下一次 paint → Qt 内部崩溃
@@ -3970,7 +3970,7 @@ class PopupWidget(QWidget):
             | self.windowFlags()
         )
         # 阴影区/圆角外需要透明窗口
-        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.dragging = False
         self.offset = None
 
@@ -3987,7 +3987,7 @@ class PopupWidget(QWidget):
     def paintEvent(self, a0):
 
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         paint_fluent_flyout_surface(self, p)
 
     def display(self, pos=None):

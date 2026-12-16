@@ -23,14 +23,14 @@ class FluentCard(QWidget):
 
     def __init__(self, icon_code, title, description="", trailing=None, parent=None):
         super().__init__(parent)
-        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setProperty("isCard", True)
         # 有图标/描述时为 72px 双行卡；仅标题+尾部控件时为矮卡（同 makecardrow 48px）
         if icon_code or description:
             self.setMinimumHeight(72)
         else:
             self.setMinimumHeight(48)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(18, 12, 18, 12)
@@ -43,13 +43,13 @@ class FluentCard(QWidget):
             icon_font.setPixelSize(22)
             icon_label.setFont(icon_font)
             icon_label.setText(icon_code)
-            icon_label.setAlignment(Qt.AlignCenter)
+            icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             icon_label.setFixedWidth(36)
             layout.addWidget(icon_label)
 
         # 标题 + 描述
         text_widget = QWidget(self)
-        text_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        text_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         text_layout = QVBoxLayout(text_widget)
         text_layout.setContentsMargins(0, 0, 0, 0)
         text_layout.setSpacing(1)
@@ -76,7 +76,7 @@ class FluentCard(QWidget):
                 trailing = trailing()
             if trailing is not None:
                 layout.addSpacing(16)
-                layout.addWidget(trailing, 0, Qt.AlignVCenter)
+                layout.addWidget(trailing, 0, Qt.AlignmentFlag.AlignVCenter)
 
 
 def make_card(icon_code, title, description="", trailing=None, parent=None):
@@ -98,12 +98,12 @@ def make_card_contents(icon_code, title, description="", trailing=None, parent=N
         icon_font.setPixelSize(22)
         icon_label.setFont(icon_font)
         icon_label.setText(icon_code)
-        icon_label.setAlignment(Qt.AlignCenter)
+        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         icon_label.setFixedWidth(36)
         layout.addWidget(icon_label)
 
     text_widget = QWidget(contents)
-    text_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+    text_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
     text_layout = QVBoxLayout(text_widget)
     text_layout.setContentsMargins(0, 0, 0, 0)
     text_layout.setSpacing(1)
@@ -129,7 +129,7 @@ def make_card_contents(icon_code, title, description="", trailing=None, parent=N
             trailing = trailing()
         if trailing is not None:
             layout.addSpacing(16)
-            layout.addWidget(trailing, 0, Qt.AlignVCenter)
+            layout.addWidget(trailing, 0, Qt.AlignmentFlag.AlignVCenter)
 
     return contents
 

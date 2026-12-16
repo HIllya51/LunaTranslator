@@ -49,6 +49,9 @@ def tryqueryfromhost():
     else:
         target = "winxp"
     arch = ("x86", "x64")[runtime_bit_64]
+    if gobject.runtime_arm64:
+        # Must not report x64, or the x64 package would overwrite the arm64 build
+        arch = "arm64"
     wait = threading.Event()
     results = []
     proxy = getproxy()

@@ -22,16 +22,29 @@ if(WIN32)
         set(mtmd "md")
     endif()
 
-    FetchContent_Declare(opencv
-        URL https://github.com/RapidAI/OpenCVBuilder/releases/download/4.7.0/opencv-4.7.0-windows-vs2019-${mtmd}.7z
-        DOWNLOAD_EXTRACT_TIMESTAMP true
-    )
-    FetchContent_MakeAvailable(opencv)
+    if(platform STREQUAL "arm64")
+        # 4.7.0 has no arm64 package; the arm64 package's layout is include/ and ARM64/vc17/staticlib/
+        FetchContent_Declare(opencv
+            URL https://github.com/RapidAI/OpenCVBuilder/releases/download/4.10.0/opencv-4.10.0-windows-vs2022-arm64-${mtmd}.7z
+            DOWNLOAD_EXTRACT_TIMESTAMP true
+        )
+        FetchContent_MakeAvailable(opencv)
+        set(opencv_include "${opencv_SOURCE_DIR}/include")
+        set(opencv_staticlib "${opencv_SOURCE_DIR}/ARM64/vc17/staticlib")
+    else()
+        FetchContent_Declare(opencv
+            URL https://github.com/RapidAI/OpenCVBuilder/releases/download/4.7.0/opencv-4.7.0-windows-vs2019-${mtmd}.7z
+            DOWNLOAD_EXTRACT_TIMESTAMP true
+        )
+        FetchContent_MakeAvailable(opencv)
+        set(opencv_include "${opencv_SOURCE_DIR}/windows-${platform}/include")
+        set(opencv_staticlib "${opencv_SOURCE_DIR}/windows-${platform}/${platform}/vc16/staticlib")
+    endif()
 
     #OpenCV
     add_library(libOpenCV INTERFACE)
-    target_include_directories(libOpenCV INTERFACE "${opencv_SOURCE_DIR}/windows-${platform}/include")
-    file(GLOB OpenCV_LIBS_STATIC_LIBS "${opencv_SOURCE_DIR}/windows-${platform}/${platform}/vc16/staticlib/*.lib")
+    target_include_directories(libOpenCV INTERFACE "${opencv_include}")
+    file(GLOB OpenCV_LIBS_STATIC_LIBS "${opencv_staticlib}/*.lib")
     target_link_libraries(libOpenCV INTERFACE "${OpenCV_LIBS_STATIC_LIBS}")
     ###
 

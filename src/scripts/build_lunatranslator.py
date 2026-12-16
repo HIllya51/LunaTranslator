@@ -2,6 +2,7 @@ import os, sys, re
 import shutil
 import subprocess, time
 import hashlib
+import platform
 
 rootDir = os.path.dirname(__file__)
 if not rootDir:
@@ -48,16 +49,19 @@ LocaleRe = "https://github.com/InWILL/Locale_Remulator/releases/download/v1.6.0/
 curlFile32xp = "https://web.archive.org/web/20220101212640if_/https://curl.se/windows/dl-7.80.0/curl-7.80.0-win32-mingw.zip"
 curlFile32 = "https://web.archive.org/web/20260102155019if_/https://curl.se/windows/dl-8.8.0_3/curl-8.8.0_3-win32-mingw.zip"
 curlFile64 = "https://web.archive.org/web/20260106011529if_/https://curl.se/windows/dl-8.8.0_3/curl-8.8.0_3-win64-mingw.zip"
+curlFileArm64 = "https://web.archive.org/web/20260104163623if_/https://curl.se/windows/dl-8.8.0_3/curl-8.8.0_3-win64a-mingw.zip"
 
 
 def downloadcopylibcurl(which, to):
-    urls1 = {"32": curlFile32, "64": curlFile64, "xp": curlFile32xp}
+    urls1 = {"32": curlFile32, "64": curlFile64, "xp": curlFile32xp, "arm64": curlFileArm64}
     urls2 = {
         "32": "https://github.com/HIllya51/LunaTranslator/releases/latest/download/LunaTranslator_x86_win7.zip",
         "64": "https://github.com/HIllya51/LunaTranslator/releases/latest/download/LunaTranslator_x64.zip",
         "xp": "https://github.com/HIllya51/LunaTranslator/releases/latest/download/LunaTranslator_x86_winxp.zip",
     }
     for urls in (urls1, urls2):
+        if which not in urls:
+            continue
         os.chdir(f"{rootDir}/scripts/temp")
         url = urls[which]
         subprocess.run(f"curl -C - -LO {url}")
@@ -70,6 +74,9 @@ def downloadcopylibcurl(which, to):
                     shutil.move(os.path.join(_dir, _f), to)
                     return
                 if _f == "libcurl-x64.dll":
+                    shutil.move(os.path.join(_dir, _f), to)
+                    return
+                if _f == "libcurl-arm64.dll":
                     shutil.move(os.path.join(_dir, _f), to)
                     return
     raise Exception()
@@ -152,7 +159,7 @@ def downloadLocaleEmulator():
     subprocess.run(f"curl -C - -LO {localeEmulatorFile}")
     subprocess.run(f"7z x -y {localeEmulatorFile.split('/')[-1]} -oLocaleEmulator")
 
-    p = subprocess.Popen("LocaleEmulator/LEInstaller.exe")
+    p = subprocess.Popen(os.path.abspath("LocaleEmulator/LEInstaller.exe"))
     while 1:
         if os.path.exists("LocaleEmulator/LECommonLibrary.dll"):
             break
@@ -188,12 +195,13 @@ def downloadNtlea():
     shutil.copytree("scripts/temp/ntlea/x64", "files/Locale/ntleas046_x64/x64")
 
 
-def downloadCurl(target):
+def downloadCurl(target, arch=""):
     if 0 and target == "winxp":
         downloadcopylibcurl("xp", "files/DLL32")
         return
     downloadcopylibcurl("xp", "files/DLL32")
-    downloadcopylibcurl("64", "files/DLL64")
+    # In the arm64 package, DLL64 holds the arm64 dlls
+    downloadcopylibcurl("arm64" if arch == "arm64" else "64", "files/DLL64")
 
 
 def downloadOCRModel():
@@ -217,7 +225,7 @@ def downloadOCRModel():
 
 def get_cmake_args(arch, target):
 
-    archA = ("win32", "x64")[arch == "x64"]
+    archA = {"x86": "win32", "x64": "x64", "arm64": "ARM64"}[arch]
     if target == "win10":
         config = "-DWIN10ABOVE=ON"
     elif target == "win7":
@@ -232,7 +240,14 @@ def get_cmake_args(arch, target):
     else:
         vsver = "Visual Studio 18 2026"
         Tool = f"host={arch}"
-    args = f'-G "{vsver}" -A {archA} -T {Tool}'
+    # The VS generator's -T host= only accepts x86/x64; when omitted, the host's native toolchain is used.
+    # It is also omitted on arm64 hosts (windows-11-arm), so x86/x64 are built with the native arm64 cross-compilers
+    # instead of x86/x64-hosted toolchains that may not be installed. platform.machine() reports the OS architecture.
+    hostarm64 = platform.machine().lower() == "arm64"
+    if arch == "arm64" or hostarm64:
+        args = f'-G "{vsver}" -A {archA}'
+    else:
+        args = f'-G "{vsver}" -A {archA} -T {Tool}'
     return config, args
 
 
@@ -277,12 +292,14 @@ def buildhook(arch, target, hookonly=False):
     os.chdir("NativeImpl/LunaHook")
 
     config, args = get_cmake_args(arch, target)
-    subprocess.run(
-        f"cmake {config} -DBUILD_HOST=OFF ./CMakeLists.txt {args} -B ./build/{arch}_{target}_2"
-    )
-    subprocess.run(
-        f"cmake --build ./build/{arch}_{target}_2 --config Release --target ALL_BUILD -j {os.cpu_count()}"
-    )
+    # arm64 builds only LunaHost: the LunaHook32/64 injected into games come from the x86/x64 builds
+    if arch != "arm64":
+        subprocess.run(
+            f"cmake {config} -DBUILD_HOST=OFF ./CMakeLists.txt {args} -B ./build/{arch}_{target}_2"
+        )
+        subprocess.run(
+            f"cmake --build ./build/{arch}_{target}_2 --config Release --target ALL_BUILD -j {os.cpu_count()}"
+        )
     if hookonly:
         return
     if target != "win10":
@@ -318,12 +335,12 @@ def buildPlugins(arch, target, configx="", sexe=False):
     os.chdir(rootDir)
 
 
-def downloadalls(target):
+def downloadalls(target, arch=""):
     os.chdir(rootDir)
     os.makedirs("scripts/temp")
     createPluginDirs()
     downloadNtlea()
-    downloadCurl(target)
+    downloadCurl(target, arch)
     downloadLocaleEmulator()
     downloadlr()
     if 0 and target == "winxp":
@@ -348,33 +365,22 @@ if __name__ == "__main__":
                 versionstring += f".{version_revison}"
             print("version=" + versionstring)
             exit()
-    elif sys.argv[1] == "cpp":
+    elif sys.argv[1] in ("cpp", "hook"):
         if sys.argv[-1] != "0":
-            argv = sys.argv.copy()
-            argv.append("0")
-            argv[0] = absthisfile
-
-            argv[2] = "x86"
-            argv.insert(len(argv) - 1, str(int(argv[2] != sys.argv[2])))
-            subprocess.run([sys.executable, *argv])
-            argv[2] = "x64"
-            argv[4] = str(int(argv[2] != sys.argv[2]))
-            subprocess.run([sys.executable, *argv])
+            # Full build for the primary arch; only the needed parts for the others (cpp: LunaSubprocess, hook: LunaHook).
+            # The arm64 package also needs the x86/x64 LunaSubprocess and LunaHook to inject into x86/x64 games.
+            primary, target = sys.argv[2], sys.argv[3]
+            arches = ["x86", "x64"] + (["arm64"] if primary == "arm64" else [])
+            for arch in arches:
+                partial = str(int(arch != primary))
+                subprocess.run(
+                    [sys.executable, absthisfile, sys.argv[1], arch, target, partial, "0"]
+                )
             exit(0)
-        buildPlugins(sys.argv[2], sys.argv[3], sexe=int(sys.argv[4]))
-    elif sys.argv[1] == "hook":
-        if sys.argv[-1] != "0":
-            argv = sys.argv.copy()
-            argv.append("0")
-            argv[0] = absthisfile
-            argv[2] = "x86"
-            argv.insert(len(argv) - 1, str(int(argv[2] != sys.argv[2])))
-            subprocess.run([sys.executable, *argv])
-            argv[2] = "x64"
-            argv[4] = str(int(argv[2] != sys.argv[2]))
-            subprocess.run([sys.executable, *argv])
-            exit(0)
-        buildhook(sys.argv[2], sys.argv[3], hookonly=int(sys.argv[4]))
+        if sys.argv[1] == "cpp":
+            buildPlugins(sys.argv[2], sys.argv[3], sexe=int(sys.argv[4]))
+        else:
+            buildhook(sys.argv[2], sys.argv[3], hookonly=int(sys.argv[4]))
     elif sys.argv[1] == "pyrt":
         arch = sys.argv[2]
         pythonversion = sys.argv[3]
@@ -387,6 +393,9 @@ if __name__ == "__main__":
         if 1:  # target == "win7":
             if target == "winxp":
                 subprocess.run(f"{py37Path} -m pip install tinycss2 PyQt5-winxp")
+            elif arch == "arm64":
+                # PyQt5 has no win_arm64 wheels
+                subprocess.run(f"{py37Path} -m pip install tinycss2 PyQt6")
             else:
                 subprocess.run(f"{py37Path} -m pip install tinycss2 PyQt5")
         else:
@@ -402,13 +411,20 @@ if __name__ == "__main__":
     elif sys.argv[1] == "merge":
         arch = sys.argv[2]
         target = sys.argv[3]
-        downloadalls(target)
+        downloadalls(target, arch)
 
         os.chdir(rootDir)
 
         shutil.copytree(
             f"NativeImpl/LunaHook/builds/Release_{target}", "files/LunaHook"
         )
+        # arm64 package: DLL64 and LunaHost64 come from the arm64 build; LunaHook32/64 and LunaSubprocess32/64 stay x86/x64
+        dll64arch = "arm64" if arch == "arm64" else "x64"
+        if arch == "arm64":
+            shutil.copy(
+                f"NativeImpl/LunaHook/builds/Release_{target}_arm64/LunaHost64.dll",
+                "files/LunaHook",
+            )
         shutil.copytree(f"NativeImpl/builds/_x64_{target}", "NativeImpl/builds")
         shutil.copytree(f"NativeImpl/builds/_x86_{target}", "NativeImpl/builds")
         os.makedirs("files/DLL32")
@@ -416,7 +432,9 @@ if __name__ == "__main__":
         os.system(f"robocopy NativeImpl/builds/_x86_{target} files/DLL32 *.dll")
         os.makedirs("files/DLL64")
         shutil.copy(f"NativeImpl/builds/_x64_{target}/LunaSubprocess64.exe", "files")
-        os.system(f"robocopy NativeImpl/builds/_x64_{target} files/DLL64 *.dll")
+        os.system(
+            f"robocopy NativeImpl/builds/_{dll64arch}_{target} files/DLL64 *.dll"
+        )
 
         os.system(f"python {os.path.join(rootthisfiledir,'getllamacppinfo.py')}")
         os.system(
@@ -426,6 +444,7 @@ if __name__ == "__main__":
         os.makedirs("../collect")
         for _ in (
             "LunaTranslator_x64",
+            "LunaTranslator_arm64",
             "LunaTranslator_x64_win7",
             # "LunaTranslator_x86_win7",
             "LunaTranslator_x86_winxp",

@@ -43,8 +43,12 @@ from qtsymbols import (
     QBrush,
 )
 
-from PyQt5.QtWidgets import QStyleOptionSlider, QStyleOptionToolButton, QStyleOption
-from PyQt5.QtGui import QLinearGradient
+try:
+    from PyQt5.QtWidgets import QStyleOptionSlider, QStyleOptionToolButton, QStyleOption
+    from PyQt5.QtGui import QLinearGradient
+except ImportError:
+    from PyQt6.QtWidgets import QStyleOptionSlider, QStyleOptionToolButton, QStyleOption
+    from PyQt6.QtGui import QLinearGradient
 
 from gui.dynalang import LPushButton, LDialog
 from gui.fluent.tabwidget import TABBAR_STYLE_PIVOT_GROW
@@ -77,7 +81,7 @@ def paint_fluent_flyout_surface(widget, painter, margin=None):
     opt.initFrom(widget)
     opt.rect = card
     widget.style().drawPrimitive(
-        QStyle.PrimitiveElement(QStyle.PE_CustomBase + 1), opt, painter, widget)
+        QStyle.PrimitiveElement(QStyle.PrimitiveElement.PE_CustomBase + 1), opt, painter, widget)
 
 
 # Segoe Fluent Icons：ChevronDown（ColorPickerButton 右端箭头）
@@ -130,8 +134,8 @@ def _fluent_palette_colors():
 
 
 def _build_hue_saturation_image(width, height):
-    image = QImage(max(1, width), max(1, height), QImage.Format_ARGB32)
-    image.fill(Qt.transparent)
+    image = QImage(max(1, width), max(1, height), QImage.Format.Format_ARGB32)
+    image.fill(Qt.GlobalColor.transparent)
     p = QPainter(image)
     hue = QLinearGradient(0, 0, width, 0)
     for i in range(7):
@@ -147,7 +151,7 @@ def _build_hue_saturation_image(width, height):
 
 
 def _build_third_dimension_image(hue, saturation, width, height):
-    image = QImage(max(1, width), max(1, height), QImage.Format_RGB32)
+    image = QImage(max(1, width), max(1, height), QImage.Format.Format_RGB32)
     p = QPainter(image)
     grad = QLinearGradient(0, 0, 0, height)
     grad.setColorAt(0.0, QColor.fromHsvF(hue, saturation, 1.0))
@@ -159,7 +163,7 @@ def _build_third_dimension_image(hue, saturation, width, height):
 
 def _build_channel_image(width, height, channel, base):
     """RGB 通道横向渐变（channel 0/1/2 = R/G/B，其余通道取 base）。"""
-    image = QImage(max(1, width), max(1, height), QImage.Format_RGB32)
+    image = QImage(max(1, width), max(1, height), QImage.Format.Format_RGB32)
     p = QPainter(image)
     lo, hi = QColor(base), QColor(base)
     if channel == 0:
@@ -180,7 +184,7 @@ def _build_channel_image(width, height, channel, base):
 
 
 def _build_hsv_channel_image(width, height, channel, h, s, v):
-    image = QImage(max(1, width), max(1, height), QImage.Format_RGB32)
+    image = QImage(max(1, width), max(1, height), QImage.Format.Format_RGB32)
     p = QPainter(image)
     grad = QLinearGradient(0, 0, width, 0)
     if channel == 0:  # H：色带
@@ -198,8 +202,8 @@ def _build_hsv_channel_image(width, height, channel, h, s, v):
 
 
 def _build_alpha_channel_image(width, height, base, horizontal=True):
-    image = QImage(max(1, width), max(1, height), QImage.Format_ARGB32)
-    image.fill(Qt.transparent)
+    image = QImage(max(1, width), max(1, height), QImage.Format.Format_ARGB32)
+    image.fill(Qt.GlobalColor.transparent)
     p = QPainter(image)
     _paint_checkerboard(p, image.rect())
     r, g, b = base.red(), base.green(), base.blue()
@@ -235,7 +239,7 @@ class _GradientSlider(QSlider):
 
     def paintEvent(self, event):
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         opt = QStyleOptionSlider()
         opt.initFrom(self)
         opt.orientation = self.orientation()
@@ -246,16 +250,16 @@ class _GradientSlider(QSlider):
         opt.singleStep = self.singleStep()
         opt.pageStep = self.pageStep()
         opt.upsideDown = (self.invertedAppearance()
-                          != (self.orientation() == Qt.Vertical))
+                          != (self.orientation() == Qt.Orientation.Vertical))
 
         groove = self.style().subControlRect(
-            QStyle.CC_Slider, opt, QStyle.SC_SliderGroove, self)
+            QStyle.ComplexControl.CC_Slider, opt, QStyle.SubControl.SC_SliderGroove, self)
         if groove.isEmpty():
             super().paintEvent(event)
             return
 
         thickness = 10.0
-        if self.orientation() == Qt.Horizontal:
+        if self.orientation() == Qt.Orientation.Horizontal:
             gr = QRectF(groove.left() + 2, groove.center().y() - thickness / 2,
                         groove.width() - 4, thickness)
         else:
@@ -275,8 +279,8 @@ class _GradientSlider(QSlider):
             p.drawImage(gr.topLeft(), self._cached)
             p.restore()
 
-        opt.subControls = QStyle.SC_SliderHandle
-        self.style().drawComplexControl(QStyle.CC_Slider, opt, p, self)
+        opt.subControls = QStyle.SubControl.SC_SliderHandle
+        self.style().drawComplexControl(QStyle.ComplexControl.CC_Slider, opt, p, self)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -304,13 +308,13 @@ class _ShadeStrip(QWidget):
 
     def paintEvent(self, _):
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         cell = QRectF(self.rect())
         path = QPainterPath()
         path.addRoundedRect(cell, 4, 4)
         p.setClipPath(path)
         _paint_checkerboard(p, self.rect())
-        p.setPen(Qt.NoPen)
+        p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(self._color)
         p.drawRoundedRect(cell, 4, 4)
 
@@ -329,7 +333,7 @@ class _HueSatMap(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMinimumHeight(_SPECTRUM_HEIGHT)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._hue = 0.0
         self._sat = 1.0
         self._image = QImage()
@@ -352,7 +356,7 @@ class _HueSatMap(QWidget):
 
     def paintEvent(self, _):
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = self.rect()
         if self._image.isNull() or self._image.size() != r.size():
             self._image = _build_hue_saturation_image(r.width(), r.height())
@@ -361,11 +365,11 @@ class _HueSatMap(QWidget):
         p.setClipPath(path)
         p.drawImage(r, self._image)
         p.setPen(QPen(self.palette().color(QPalette_Mid), 1))
-        p.setBrush(Qt.NoBrush)
+        p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawRoundedRect(QRectF(r), 6, 6)
         marker = self._marker_position(r)
-        p.setBrush(Qt.NoBrush)
-        p.setPen(QPen(Qt.black, 1))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(Qt.GlobalColor.black, 1))
         p.drawEllipse(marker, 8, 8)
 
     def resizeEvent(self, event):
@@ -373,19 +377,19 @@ class _HueSatMap(QWidget):
         self._image = QImage()
 
     def mousePressEvent(self, event):
-        if event.button() != Qt.LeftButton:
+        if event.button() != Qt.MouseButton.LeftButton:
             return
         self._dragging = True
         self.grabMouse()
         self._update_from_pos(event.pos())
 
     def mouseMoveEvent(self, event):
-        if not self._dragging or not (event.buttons() & Qt.LeftButton):
+        if not self._dragging or not (event.buttons() & Qt.MouseButton.LeftButton):
             return
         self._update_from_pos(event.pos())
 
     def mouseReleaseEvent(self, event):
-        if event.button() != Qt.LeftButton or not self._dragging:
+        if event.button() != Qt.MouseButton.LeftButton or not self._dragging:
             return
         self._dragging = False
         if self.mouseGrabber() is self:
@@ -417,7 +421,7 @@ class _PaletteGrid(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._colors = []
         self._selected = QColor()
 
@@ -434,21 +438,21 @@ class _PaletteGrid(QWidget):
             return
         rects = self._build_rects(self.rect())
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         for i, cell in enumerate(rects):
             if i >= len(self._colors):
                 break
-            p.setPen(Qt.NoPen)
+            p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(self._colors[i])
             selected = self._colors[i] == self._selected
             p.drawRoundedRect(QRectF(cell), 2 if selected else 3, 2 if selected else 3)
             if selected:
                 p.setPen(QPen(self.palette().color(QPalette_Highlight), 2))
-                p.setBrush(Qt.NoBrush)
+                p.setBrush(Qt.BrushStyle.NoBrush)
                 p.drawRoundedRect(QRectF(cell).adjusted(1, 1, -1, -1), 1, 1)
 
     def mousePressEvent(self, event):
-        if event.button() != Qt.LeftButton or not self._colors:
+        if event.button() != Qt.MouseButton.LeftButton or not self._colors:
             return
         for i, cell in enumerate(self._build_rects(self.rect())):
             if cell.contains(event.pos()):
@@ -476,9 +480,9 @@ class _PaletteGrid(QWidget):
 # 调色板角色（qtsymbols 未导出 QPalette，经 QColor/pen 取色时按明暗取灰）
 from qtsymbols import QPalette  # noqa: E402
 
-QPalette_Mid = QPalette.ColorRole.Mid if not hasattr(QPalette, "Mid") else QPalette.Mid
+QPalette_Mid = QPalette.ColorRole.Mid if not hasattr(QPalette, "Mid") else QPalette.ColorRole.Mid
 QPalette_Highlight = (QPalette.ColorRole.Highlight if not hasattr(QPalette, "Highlight")
-                      else QPalette.Highlight)
+                      else QPalette.ColorRole.Highlight)
 
 
 # ============================================================================
@@ -508,8 +512,8 @@ class FluentColorPicker(QWidget):
             # NoDropShadowWindowHint 同 C++：不设的话 DWM 会给 hwnd
             # 附带原生阴影/边框，在透明边距区显出多余的系统边框
             self.setWindowFlags(
-                Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
-            self.setAttribute(Qt.WA_TranslucentBackground)
+                Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setFixedWidth(_FLYOUT_WIDTH + 2 * _SHADOW_MARGIN)
 
         root = QVBoxLayout(self)
@@ -528,7 +532,7 @@ class FluentColorPicker(QWidget):
         # WA_StyledBackground 的 QTabBar 画分段容器底，与指示条叠加
         self._tabbar = QTabBar(self)
         self._tabbar.setProperty("tabBarStyle", TABBAR_STYLE_PIVOT_GROW)
-        self._tabbar.setAttribute(Qt.WA_StyledBackground, True)
+        self._tabbar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._tabbar.setDrawBase(False)
         # 同 gallery 取色器：页签扩展三等分铺满整行
         self._tabbar.setExpanding(True)
@@ -564,10 +568,10 @@ class FluentColorPicker(QWidget):
         lay.setSpacing(6)
         row = QHBoxLayout()
         row.setSpacing(8)
-        self._third = _GradientSlider(Qt.Vertical)
+        self._third = _GradientSlider(Qt.Orientation.Vertical)
         self._third.setFixedWidth(_CHANNEL_THICKNESS)
         self._map = _HueSatMap()
-        self._specalpha = _GradientSlider(Qt.Vertical)
+        self._specalpha = _GradientSlider(Qt.Orientation.Vertical)
         self._specalpha.setFixedWidth(_CHANNEL_THICKNESS)
         row.addWidget(self._third)
         row.addWidget(self._map, 1)
@@ -589,14 +593,14 @@ class FluentColorPicker(QWidget):
         row.setSpacing(6)
         labelw = QLabel(label, page)
         labelw.setFixedWidth(16)
-        labelw.setAlignment(Qt.AlignCenter)
+        labelw.setAlignment(Qt.AlignmentFlag.AlignCenter)
         row.addWidget(labelw)
         spin = QSpinBox(page)
         spin.setRange(0, 255)
         spin.setFixedWidth(56)
-        spin.setButtonSymbols(QSpinBox.NoButtons)
+        spin.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
         row.addWidget(spin)
-        slider = _GradientSlider(Qt.Horizontal, page)
+        slider = _GradientSlider(Qt.Orientation.Horizontal, page)
         slider.setFixedHeight(height)
         row.addWidget(slider, 1)
         lay.addLayout(row)
@@ -667,7 +671,7 @@ class FluentColorPicker(QWidget):
         # PE_FluentFlyoutSurface（WinUI 飞层阴影 + 圆角 + 描边）绘制，
         # 阴影画在边距(8px)的透明区里
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         paint_fluent_flyout_surface(self, p)
 
     def isPopupMode(self):
@@ -767,8 +771,8 @@ class FluentColorPicker(QWidget):
 
     def _hex_text(self):
         if self._alpha_enabled:
-            return self._color.name(QColor.HexArgb)[1:].upper()
-        return self._color.name(QColor.HexRgb).upper()
+            return self._color.name(QColor.NameFormat.HexArgb)[1:].upper()
+        return self._color.name(QColor.NameFormat.HexRgb).upper()
 
     def _sync_spectrum(self):
         self._map.set_hue_saturation(self._h, self._s)
@@ -925,12 +929,12 @@ class FluentColorDialog(LDialog):
         self._title_label.setWordWrap(True)
         titlefont = self._title_label.font()
         titlefont.setPixelSize(20)
-        titlefont.setWeight(QFont.DemiBold)
+        titlefont.setWeight(QFont.Weight.DemiBold)
         self._title_label.setFont(titlefont)
         body.addWidget(self._title_label)
 
         self._picker = FluentColorPicker(self)
-        self._picker.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self._picker.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._picker.layout().setContentsMargins(0, 0, 0, 0)
         body.addWidget(self._picker, 1)
         root.addLayout(body, 1)
@@ -946,7 +950,7 @@ class FluentColorDialog(LDialog):
         self._cancel.setAutoDefault(True)
         for btn in (self._accept, self._cancel):
             btn.setMinimumSize(120, 40)
-            btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+            btn.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             buttons.addWidget(btn, 1)
         root.addWidget(footer)
 
@@ -1019,13 +1023,13 @@ class ColorPickerButton(QToolButton):
     def __init__(self, parent=None, width=68):
         super().__init__(parent)
         self._picker = None
-        self._color = QColor(Qt.blue)
+        self._color = QColor(Qt.GlobalColor.blue)
         self._pressed = False
         # 窄按钮（如翻译设置的 44px）用紧凑布局：小边距 + 小箭头，
         # 否则色块被挤没了，整个按钮看起来只有一个倒三角
         self._compact = width < 60
-        self.setToolButtonStyle(Qt.ToolButtonTextOnly)
-        self.setPopupMode(QToolButton.InstantPopup)
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.setFixedSize(width, 32)
         self.clicked.connect(self._show_picker)
 
@@ -1089,22 +1093,22 @@ class ColorPickerButton(QToolButton):
     # ---- 绘制 ----
     def paintEvent(self, _):
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         option = QStyleOptionToolButton()
         option.initFrom(self)
         option.text = ""
-        option.arrowType = Qt.NoArrow
-        option.features = QStyleOptionToolButton.None_
+        option.arrowType = Qt.ArrowType.NoArrow
+        option.features = QStyleOptionToolButton.ToolButtonFeature.None_
         # QStyleOptionComplex 默认 subControls=SC_All 会带上
         # SC_ToolButtonMenu——插件的 CC_ToolButton 据此在 menu 区画
         # PE_IndicatorArrowDown（色块下的黑色实心倒三角）。只保留按钮本体。
-        option.subControls = QStyle.SC_ToolButton
+        option.subControls = QStyle.SubControl.SC_ToolButton
         # drawComplexControl 是 QStyle/QStylePainter 的接口（QPainter 没有）
-        self.style().drawComplexControl(QStyle.CC_ToolButton, option, p, self)
+        self.style().drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option, p, self)
 
         hmargin = 5 if self._compact else self._CONTENT_HMARGIN
         arrow_width = (12 if self._compact else self.style().pixelMetric(
-            QStyle.PM_MenuButtonIndicator, option, self))
+            QStyle.PixelMetric.PM_MenuButtonIndicator, option, self))
         arrow_area = QRectF(self.width() - arrow_width - 2, 0,
                             arrow_width, self.height())
         swatch = QRectF(self.rect()).adjusted(
@@ -1112,7 +1116,7 @@ class ColorPickerButton(QToolButton):
         swatch.setRight(arrow_area.left() - (2 if self._compact
                                              else self._CONTENT_ITEM_HMARGIN))
 
-        p.setPen(Qt.NoPen)
+        p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(self._color))
         p.drawRoundedRect(swatch, 3, 3)
 
@@ -1120,21 +1124,21 @@ class ColorPickerButton(QToolButton):
         arrowfont.setPixelSize(9 if self._compact else 11)
         p.setFont(arrowfont)
         arrowcolor = self.palette().color(
-            QPalette.Disabled if not self.isEnabled() else QPalette.Active,
-            QPalette.ButtonText)
+            QPalette.ColorGroup.Disabled if not self.isEnabled() else QPalette.ColorGroup.Active,
+            QPalette.ColorRole.ButtonText)
         p.setPen(arrowcolor)
         if self._pressed:
             arrow_area.setTop(arrow_area.top() + 2)
-        p.drawText(arrow_area, Qt.AlignCenter, _ICON_CHEVRON_DOWN)
+        p.drawText(arrow_area, Qt.AlignmentFlag.AlignCenter, _ICON_CHEVRON_DOWN)
 
     def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton:
+        if event.button() == Qt.MouseButton.LeftButton:
             self._pressed = True
             self.update()
         super().mousePressEvent(event)
 
     def mouseReleaseEvent(self, event):
-        if event.button() == Qt.LeftButton and self._pressed:
+        if event.button() == Qt.MouseButton.LeftButton and self._pressed:
             self._pressed = False
             self.update()
         super().mouseReleaseEvent(event)

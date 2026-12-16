@@ -36,11 +36,11 @@ import functools
 
 from myutils.config import _TR
 
-NAV_PAGE_ROLE = Qt.UserRole          # 页面索引
-NAV_ICON_ROLE = Qt.UserRole + 1      # 图标码点
-NAV_TEXT_ROLE = Qt.UserRole + 2      # 文本（紧凑模式下清空显示）
-NAV_WAS_EXPANDED_ROLE = Qt.UserRole + 3  # 进入图标模式前的展开态（退出恢复）
-NAV_GROUP_RESTORE_ROLE = Qt.UserRole + 4  # 折叠分组时记住的子项（展开恢复）
+NAV_PAGE_ROLE = Qt.ItemDataRole.UserRole          # 页面索引
+NAV_ICON_ROLE = Qt.ItemDataRole.UserRole + 1      # 图标码点
+NAV_TEXT_ROLE = Qt.ItemDataRole.UserRole + 2      # 文本（紧凑模式下清空显示）
+NAV_WAS_EXPANDED_ROLE = Qt.ItemDataRole.UserRole + 3  # 进入图标模式前的展开态（退出恢复）
+NAV_GROUP_RESTORE_ROLE = Qt.ItemDataRole.UserRole + 4  # 折叠分组时记住的子项（展开恢复）
 
 # 折叠（图标模式）宽度。图标绘制区是贴格左缘的 30px 画布（原生尺寸），
 # 38 时图标近居中且不裁切；汉堡按钮同宽对齐
@@ -55,10 +55,10 @@ def create_fluent_icon(icon_code, color=None, size=30, glyph=None):
         glyph = 25
     pixmap = QPixmap(size, size)
     pixmap.setDevicePixelRatio(1)
-    pixmap.fill(Qt.transparent)
+    pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHints(
-        QPainter.Antialiasing | QPainter.TextAntialiasing | QPainter.SmoothPixmapTransform
+        QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing | QPainter.RenderHint.SmoothPixmapTransform
     )
     font = QFont("Segoe Fluent Icons")
     font.setPixelSize(glyph)
@@ -67,9 +67,9 @@ def create_fluent_icon(icon_code, color=None, size=30, glyph=None):
         pen_color = color
     else:
         is_dark = QApplication.instance().property("_q_colorscheme") == 1
-        pen_color = Qt.white if is_dark else Qt.black
+        pen_color = Qt.GlobalColor.white if is_dark else Qt.GlobalColor.black
     painter.setPen(pen_color)
-    painter.drawText(pixmap.rect(), Qt.AlignCenter, icon_code)
+    painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, icon_code)
     painter.end()
     return QIcon(pixmap)
 
@@ -116,7 +116,7 @@ class FluentNavToggleButton(QToolButton):
                     dark = int(cs) == 1
                 except Exception:
                     dark = self.palette().color(
-                        QPalette.Active, QPalette.Window).lightness() < 128
+                        QPalette.ColorGroup.Active, QPalette.ColorRole.Window).lightness() < 128
         fill = None
         if self.isDown():
             # subtlePressed：浅=黑 5.5% (alpha 14)，深=白 4.19% (alpha 11)
@@ -130,7 +130,7 @@ class FluentNavToggleButton(QToolButton):
             painter.drawRoundedRect(
                 QRectF(self.rect()).adjusted(2, 2, -2, -2), 4, 4)
         painter.setFont(self.font())
-        painter.setPen(self.palette().color(QPalette.Active, QPalette.Text))
+        painter.setPen(self.palette().color(QPalette.ColorGroup.Active, QPalette.ColorRole.Text))
         painter.drawText(QRect(0, 0, self.width(), self.height()),
                          Qt.AlignmentFlag.AlignCenter, self.text())
 
@@ -161,14 +161,14 @@ class FluentNavTree(QTreeWidget):
 
         self.setAnimated(True)
         self.setIconSize(QSize(20, 20))
-        self.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.setRootIsDecorated(False)
 
         self.viewport().setAutoFillBackground(False)
-        self.viewport().setAttribute(Qt.WA_StyledBackground, False)
-        self.setFrameShape(QFrame.NoFrame)
+        self.viewport().setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+        self.setFrameShape(QFrame.Shape.NoFrame)
 
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         # 构造期树高度未定（30px 默认），项添加后 range>0 会让滚动条
         # 进入可见态、首次显示时闪现一下再消失——几何稳定前保持关闭，
         # 之后恢复按需显示（showEvent/resizeEvent 顺延 _vscroll_release）
@@ -177,20 +177,20 @@ class FluentNavTree(QTreeWidget):
         self._vscroll_release.setSingleShot(True)
         self._vscroll_release.setInterval(80)
         self._vscroll_release.timeout.connect(self._enable_vscroll_asneeded)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setTextElideMode(Qt.ElideRight)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.setProperty("navigationViewIndicator", True)
         self.setProperty("ItemHeight", 38)
         # Gallery 同款：子项缩进 20（插件 PM_TreeViewIndentation 默认 30，偏大）
         self.setIndentation(20)
-        self.header().setSectionResizeMode(0, QHeaderView.Fixed)
+        self.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.setHeaderHidden(True)
         self.setColumnWidth(0, self._navigation_compact_width)
         self.setFixedWidth(self._navigation_compact_width)
 
         self._width_animation = QVariantAnimation(self)
         self._width_animation.setDuration(280)
-        self._width_animation.setEasingCurve(QEasingCurve.OutCubic)
+        self._width_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._width_animation.valueChanged.connect(
             lambda value: self._update_navigation_view_by_width(int(value)))
         self._width_animation.finished.connect(self._on_width_animation_finished)
@@ -228,7 +228,7 @@ class FluentNavTree(QTreeWidget):
         self._vscroll_pending = False
         if not self.property("navigationIconMode"):
             # 图标模式由 _update_navigation_view_by_width 保持隐藏
-            self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+            self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         # 策略 Off->AsNeeded 不触发 rangeChanged（range 未变），列宽
         # 若不重算，滚动条出现会盖住项文本右侧——补一次按策略预留厚度
         self._apply_column_width(self.width())
@@ -256,7 +256,7 @@ class FluentNavTree(QTreeWidget):
             return
         icon_code = item.data(0, NAV_ICON_ROLE)
         if icon_code:
-            item.setIcon(0, create_fluent_icon(icon_code, self.palette().color(QPalette.Text)))
+            item.setIcon(0, create_fluent_icon(icon_code, self.palette().color(QPalette.ColorRole.Text)))
         for i in range(item.childCount()):
             self._update_navigation_item_icon(item.child(i))
 
@@ -454,8 +454,8 @@ class FluentNavTree(QTreeWidget):
         super().changeEvent(event)
         if event is None:
             return
-        if event.type() in (QEvent.PaletteChange, QEvent.ApplicationPaletteChange,
-                            QEvent.StyleChange):
+        if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange,
+                            QEvent.Type.StyleChange):
             for i in range(self.topLevelItemCount()):
                 self._update_navigation_item_icon(self.topLevelItem(i))
 

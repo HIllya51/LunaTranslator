@@ -27,13 +27,13 @@ class DraggableQWidget(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent):
         if event.button() == Qt.MouseButton.LeftButton:
-            self.mouse_press_pos = event.globalPos()
+            self.mouse_press_pos = eventglobalpos(event)
             self.window_pos_at_press = self.pos()
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent):
         if self.mouse_press_pos:
-            move_pos = event.globalPos() - self.mouse_press_pos
+            move_pos = eventglobalpos(event) - self.mouse_press_pos
             new_window_pos = self.window_pos_at_press + move_pos
             self.move(new_window_pos)
         super().mouseMoveEvent(event)

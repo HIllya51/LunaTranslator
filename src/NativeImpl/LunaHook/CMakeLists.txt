@@ -47,6 +47,14 @@ endif()
 
 include(../winxphelper.cmake)
 
+# arm64 builds only LunaHost (loaded by the arm64 app); the LunaHook32/64 injected into games stay x86/x64.
+if(CMAKE_CXX_COMPILER_ARCHITECTURE_ID MATCHES "^(ARM64|arm64)$")
+    if(BUILD_HOOK)
+        message(FATAL_ERROR "LunaHook DLLs target x86/x64 games; configure arm64 with -DBUILD_HOOK=OFF")
+    endif()
+    set(__APP "${__APP}_arm64")
+endif()
+
 set(CMAKE_FINAL_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/builds/${CMAKE_BUILD_TYPE}_x${bitappendix}${__APP}) 
 set(binary_out_putpath ${CMAKE_SOURCE_DIR}/builds/${CMAKE_BUILD_TYPE}${__APP}) 
 #set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY $<1:${CMAKE_FINAL_OUTPUT_DIRECTORY}>)
