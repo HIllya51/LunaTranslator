@@ -3019,6 +3019,14 @@ namespace
         s = re::sub(s, LR"(<space=.*?>)");
         buffer->from(s);
     }
+    void f010058701CFC4000(TextBuffer *buffer, HookParam *hp)
+    {
+        auto s = buffer->strW();
+        s = re::sub(s, LR"(\$(.*?)\$)", L"$1");
+        s = re::sub(s, LR"(#(.*?)#\[.*?\])", L"$1");
+        s = re::sub(s, LR"(　*[\r\n]+　*)");
+        buffer->from(s);
+    }
 }
 struct emfuncinfoX
 {
@@ -3026,6 +3034,8 @@ struct emfuncinfoX
     emfuncinfo info;
 };
 static const emfuncinfoX emfunctionhooks_1[] = {
+    // MIX DUNK -KING OF BASKETBALL-
+    {0x81D3A3E0, {FULL_STRING | CODEC_UTF16, 0, 0x14, 0, f010058701CFC4000, 0x010058701CFC4000ull, "1.0.0"}},
     // Sullyland Nursery Rhyme
     {0x8001B580, {FULL_STRING | CODEC_UTF8, 0, 0, 0, F0100BDD01AAE4000, 0x01005E5023A0A000ull, "1.0.0"}},
     // Le Mirage Mystique
