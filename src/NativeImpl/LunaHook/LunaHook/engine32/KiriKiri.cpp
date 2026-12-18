@@ -1783,6 +1783,6 @@ bool KiriKiri::attach_function()
   }
   bool b1 = attachkr2(processStartAddress, processStopAddress);
   bool _3 = wcslen_wcscpy();
-  auto _ = InsertKiriKiriHook() || InsertKiriKiriZHook() || b1 || _3;
+  auto _ = InsertKiriKiriHook() | InsertKiriKiriZHook() | b1 | _3;
   return InsertKiriKiri4Hook() || _;
 }
