@@ -15,6 +15,7 @@
 #include "engine64/WillPlus.h"
 #include "engine64/UnrealEngine.h"
 #include "engine64/TYPEMOON.h"
+#include "engine64/SMASH.h"
 #include "engine64/GameMaker.h"
 #include "engine64/Kincaid.h"
 #include "engine64/BGI.h"
@@ -54,6 +55,7 @@ std::vector<ENGINE *> check_engines()
         new AGES7,
         new _5pb,
         new TYPEMOON,
+        new SMASH,
         new UnrealEngine,
         new Kincaid,
         new lua51,
