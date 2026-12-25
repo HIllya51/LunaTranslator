@@ -41,6 +41,7 @@ from qtsymbols import (
     QVariantAnimation,
     QWidget,
     pyqtSignal,
+    eventpos,
 )
 try:
     from PyQt5.QtGui import QLinearGradient
@@ -324,7 +325,7 @@ class CarouselPips(QWidget):
         return -1
 
     def mouseMoveEvent(self, event):
-        idx = self.indexAt(event.pos())
+        idx = self.indexAt(eventpos(event))
         if idx != self._hoverIndex:
             self._hoverIndex = idx
             self.update()
@@ -977,7 +978,7 @@ class ExCarousel(QWidget):
     def eventFilter(self, watched, event):
         if watched is self.pips and \
                 event.type() == QEvent.Type.MouseButtonRelease:
-            index = self.pips.indexAt(event.pos())
+            index = self.pips.indexAt(eventpos(event))
             if index >= 0:
                 self.setCurrentIndex(index)
             return True

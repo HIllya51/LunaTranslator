@@ -865,8 +865,19 @@ def checkmd5reloadmodule(filename: str, module: str):
         # reload重新加载不存在的文件时不会报错。
         return None
     key = (filename, module)
+    cached = globalcachedmodule.get(key, None)
+    # 每句文本都会经过这里（POSTSOLVE/OCR 预处理），不能每次读文件算
+    # md5：先用 mtime+size 快速比对，变了才算 md5（mtime 粒度内的同尺寸
+    # 改写漏检一次，下次 mtime 变化即补上）
+    try:
+        st = os.stat(filename)
+        stamp = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+    if cached and cached.get("stamp") == stamp:
+        return cached.get("module", None)
     md5 = getfilemd5(filename)
-    cachedmd5 = globalcachedmodule.get(key, {}).get("md5", None)
+    cachedmd5 = cached.get("md5", None) if cached else None
     if md5 != cachedmd5:
         try:
             importlib.invalidate_caches()
@@ -879,12 +890,14 @@ def checkmd5reloadmodule(filename: str, module: str):
         # except:
         #     print_exc()
         #     return True, None
-        globalcachedmodule[key] = {"md5": md5, "module": _}
+        globalcachedmodule[key] = {"md5": md5, "module": _, "stamp": stamp}
 
         return _
     else:
-
-        return globalcachedmodule.get(key, {}).get("module", None)
+        # md5 相同但 stamp 变了（touch/同尺寸重写）：更新 stamp，返回缓存模块
+        if cached:
+            cached["stamp"] = stamp
+        return (cached or {}).get("module", None)
 
 
 class loopbackrecorder:

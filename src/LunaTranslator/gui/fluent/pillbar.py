@@ -22,6 +22,7 @@ from qtsymbols import (
     Qt,
     QWidget,
     pyqtSignal,
+    eventpos,
 )
 from gui.fluent.expander import _exp_is_dark_palette
 
@@ -179,7 +180,7 @@ class ExPillBar(QWidget):
 
     # ---- 交互 ----
     def mouseMoveEvent(self, e: QMouseEvent):
-        i, close = self._hit(e.pos())
+        i, close = self._hit(eventpos(e))
         changed = (i != self._hover) or (close != self._hover_close)
         self._hover, self._hover_close = i, close
         if i >= 0:
@@ -197,12 +198,12 @@ class ExPillBar(QWidget):
 
     def mousePressEvent(self, e: QMouseEvent):
         if e.button() == Qt.MouseButton.LeftButton:
-            self._pressed = self._hit(e.pos())[0]
+            self._pressed = self._hit(eventpos(e))[0]
         super().mousePressEvent(e)
 
     def mouseReleaseEvent(self, e: QMouseEvent):
         if e.button() == Qt.MouseButton.LeftButton:
-            i, close = self._hit(e.pos())
+            i, close = self._hit(eventpos(e))
             if i >= 0 and i == self._pressed:
                 if close:
                     self.tabCloseRequested.emit(i)

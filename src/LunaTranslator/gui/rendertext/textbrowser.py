@@ -82,12 +82,12 @@ class Qlabel_c(QLabel_w):
         return super().mousePressEvent(ev)
 
     def mouseMoveEvent(self, ev):
-        tooltipswidget.tracetooltipwindow(self.word, self.mapToGlobal(ev.pos()))
+        tooltipswidget.tracetooltipwindow(self.word, self.mapToGlobal(eventpos(ev)))
         # return super().mouseMoveEvent(ev)
 
     def mouseReleaseEvent(self, event: QMouseEvent):
         try:
-            if self.rect().contains(event.pos()):
+            if self.rect().contains(eventpos(event)):
                 try:
                     if self.pr:
                         which = {
@@ -178,7 +178,7 @@ class QTextBrowser_1(QTextEdit):
             c = self.textCursor()
             c.clearSelection()
             self.setTextCursor(c)
-        self.prpos = ev.pos()
+        self.prpos = eventpos(ev)
         if self.ismousehastext(ev):
             return super().mousePressEvent(ev)
         else:
@@ -187,9 +187,9 @@ class QTextBrowser_1(QTextEdit):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         try:
-            label = self.getcurrlabel(event.pos())
+            label = self.getcurrlabel(eventpos(event))
             if label and label.refmask.word:
-                if self.prpos == event.pos() or not self.pr:
+                if self.prpos == eventpos(event) or not self.pr:
                     which = {
                         Qt.MouseButton.LeftButton: "left",
                         Qt.MouseButton.RightButton: "right",
@@ -206,7 +206,7 @@ class QTextBrowser_1(QTextEdit):
             return super().mouseReleaseEvent(event)
 
     def ismousehastext(self, ev: QMouseEvent):
-        cursor = self.cursorForPosition(ev.pos())
+        cursor = self.cursorForPosition(eventpos(ev))
         rect1 = self.cursorRect(cursor)
         cursor.movePosition(QTextCursor.MoveOperation.NextCharacter)
         rect2 = self.cursorRect(cursor)
@@ -217,7 +217,7 @@ class QTextBrowser_1(QTextEdit):
             rect1 = rect1.united(rect2)
         if rect1.y() == rect3.y():
             rect1 = rect1.united(rect3)
-        return rect1.contains(ev.pos())
+        return rect1.contains(eventpos(ev))
 
     def focusOutEvent(self, e):
         tooltipswidget.hidetooltipwindow()
@@ -230,7 +230,7 @@ class QTextBrowser_1(QTextEdit):
             tooltipswidget.hidetooltipwindow()
             return super().mouseMoveEvent(ev)
         for label in self.p.searchmasklabels:
-            if label.geometry().contains(ev.pos()):
+            if label.geometry().contains(eventpos(ev)):
                 continue
             try:
                 label.refmask.setStyleSheet("background-color: rgba(0,0,0,0.01);")
@@ -241,11 +241,11 @@ class QTextBrowser_1(QTextEdit):
                 reference.discard(label.company.refmask)
             except:
                 pass
-        targetlabel = self.getcurrlabel(ev.pos())
+        targetlabel = self.getcurrlabel(eventpos(ev))
         if targetlabel and targetlabel.isVisible():
             try:
                 tooltipswidget.tracetooltipwindow(
-                    targetlabel.refmask.word, self.mapToGlobal(ev.pos())
+                    targetlabel.refmask.word, self.mapToGlobal(eventpos(ev))
                 )
                 targetlabel.refmask.setStyleSheet(
                     "background-color: " + globalconfig.get("hovercolor", "#80000000")

@@ -31,6 +31,7 @@ from qtsymbols import (
     pyqtSignal,
     QTreeWidget,
     QTreeWidgetItem,
+    eventpos,
 )
 import functools
 
@@ -460,7 +461,7 @@ class FluentNavTree(QTreeWidget):
                 self._update_navigation_item_icon(self.topLevelItem(i))
 
     def mousePressEvent(self, event):
-        pos = event.pos()
+        pos = eventpos(event)
         index = self.indexAt(pos)
         # 有子项的父项：单击整行 = 选中（切到该页）并展开。仅当已经处于
         # 此项时，再次单击才折叠（从别的项切过来不关）；图标模式子项

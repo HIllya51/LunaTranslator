@@ -176,7 +176,7 @@ class IconLabelX(LLabel):
 
     def mousePressEvent(self, ev: QMouseEvent) -> None:
         win = self._resize_ancestor()
-        if win and win.in_resize_zone(self.mapTo(win, ev.pos())):
+        if win and win.in_resize_zone(self.mapTo(win, eventpos(ev))):
             return super().mousePressEvent(ev)
         if QObject.receivers(self, self.clicked) == 0:
             return super().mousePressEvent(ev)
@@ -187,7 +187,7 @@ class IconLabelX(LLabel):
         win = self._resize_ancestor()
         if win and win.isdoingsomething():
             return super().mouseReleaseEvent(ev)
-        if self.rect().contains(ev.pos()):
+        if self.rect().contains(eventpos(ev)):
             if ev.button() == Qt.MouseButton.RightButton:
                 self.rightclick.emit()
             elif ev.button() == Qt.MouseButton.LeftButton:

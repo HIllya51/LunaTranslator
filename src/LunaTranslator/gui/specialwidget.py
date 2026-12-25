@@ -248,7 +248,7 @@ class githubheatmaphelper:
         pass
 
     def mouseMoveEvent(self, event: QMouseEvent):
-        pos = event.pos()
+        pos = eventpos(event)
         target_date = self._get_date_at_pos(pos.x(), pos.y())
         if target_date and target_date <= self.end_date and self.data.get(target_date):
             data = self.data.get(target_date)

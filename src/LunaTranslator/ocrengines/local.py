@@ -169,7 +169,7 @@ class question(QWidget):
         self.laodlangscallback.connect(functools.partial(self.loadcombos, init=True))
         threader(self.__loadlangs)()
 
-    laodlangscallback = pyqtSignal(list)
+    laodlangscallback = pyqtSignal(object)
 
     def __loadlangs(self):
         try:

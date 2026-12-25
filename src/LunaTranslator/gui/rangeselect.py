@@ -62,11 +62,11 @@ class SideGrip(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent):
         if event.button() == Qt.MouseButton.LeftButton:
-            self.mousePos = event.pos()
+            self.mousePos = eventpos(event)
 
     def mouseMoveEvent(self, event: QMouseEvent):
         if self.mousePos is not None:
-            delta = event.pos() - self.mousePos
+            delta = eventpos(event) - self.mousePos
             self.resizeFunc(delta)
 
     def mouseReleaseEvent(self, _):
@@ -575,7 +575,7 @@ class rangeadjust(Mainw):
 
     def mouseMoveEvent(self, e: QMouseEvent):
         if self._isTracking:
-            self._endPos = e.pos() - self._startPos
+            self._endPos = eventpos(e) - self._startPos
             _geo = self.geometry()
             _geo.translate(self._endPos)
             self.setGeometry(_geo)
@@ -583,7 +583,7 @@ class rangeadjust(Mainw):
     def mousePressEvent(self, e: QMouseEvent):
         if e.button() == Qt.MouseButton.LeftButton:
             self._isTracking = True
-            self._startPos = QPoint(e.pos().x(), e.pos().y())
+            self._startPos = QPoint(eventpos(e).x(), eventpos(e).y())
 
     def mouseReleaseEvent(self, e: QMouseEvent):
         if e.button() == Qt.MouseButton.LeftButton:

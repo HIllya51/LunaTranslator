@@ -19,7 +19,7 @@ from myutils.magpie_builtin import AdapterService
 
 
 class SuperCombo__1(SuperCombo):
-    signal = pyqtSignal(list)
+    signal = pyqtSignal(object)
 
 
 def adapterchangedcallback(profile, combo: SuperCombo, adapterinfos: list):

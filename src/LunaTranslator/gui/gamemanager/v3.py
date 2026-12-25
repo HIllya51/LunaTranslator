@@ -149,7 +149,7 @@ class _i18nLineEdit(QLineEdit):
 class previewimages(QListWidget):
     changepixmappath = pyqtSignal(str)
     removepath = pyqtSignal(str)
-    requestaddimages = pyqtSignal(list)
+    requestaddimages = pyqtSignal(object)
 
     def wheelEvent(self, event: QWheelEvent):
         if self.flow() == QListView.Flow.LeftToRight:
@@ -893,8 +893,8 @@ class _gamelistnav(FluentNavTree):
 
     # ---- 拖拽（自管 DnD，见 __init__ 注释）----
     def mousePressEvent(self, ev):
-        self._dragitem = self.itemAt(ev.pos())
-        self._dragpos = ev.pos()
+        self._dragitem = self.itemAt(eventpos(ev))
+        self._dragpos = eventpos(ev)
         if ev.button() == Qt.MouseButton.LeftButton:
             # 关闭右键菜单的那次左键（菜单 exec 期间被回放给本控件，
             # 或 exec 刚返回时送达）不作为单击：它不产生任何副作用，
@@ -954,7 +954,7 @@ class _gamelistnav(FluentNavTree):
         if time.monotonic() - max(
             self.ref._dismissstamp, self.ref._menuclosestamp
         ) < (QApplication.doubleClickInterval() / 1000 + 0.1):
-            item = self.itemAt(e.pos())
+            item = self.itemAt(eventpos(e))
             if item is not None:
                 self._click_pending = True
                 self._deferred_item = item
@@ -968,7 +968,7 @@ class _gamelistnav(FluentNavTree):
         self._click_timer.stop()
         self._click_pending = False
         self._deferred_item = None
-        item = self.itemAt(e.pos())
+        item = self.itemAt(eventpos(e))
         if item is not None and item.parent() is None:
             # 主项：双击展开/折叠（单击只选中）
             item.setExpanded(not item.isExpanded())
@@ -987,7 +987,7 @@ class _gamelistnav(FluentNavTree):
             self._dragitem is not None
             and not (_filtered and _is_child)  # 有过滤时子项不拖
             and (e.buttons() & Qt.MouseButton.LeftButton)
-            and (e.pos() - self._dragpos).manhattanLength()
+            and (eventpos(e) - self._dragpos).manhattanLength()
             >= QApplication.startDragDistance()
         ):
             item = self._dragitem

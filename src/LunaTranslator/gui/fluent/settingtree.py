@@ -171,8 +171,8 @@ class FluentSettingTree(QTreeWidget):
 
     # ---- 自管拖拽（子类实现 _ondrop：改写数据序 + 重建行）----
     def mousePressEvent(self, ev):
-        self._dragitem = self.itemAt(ev.pos())
-        self._dragpos = ev.pos()
+        self._dragitem = self.itemAt(eventpos(ev))
+        self._dragpos = eventpos(ev)
         return super().mousePressEvent(ev)
 
     def mouseMoveEvent(self, e):
@@ -180,7 +180,7 @@ class FluentSettingTree(QTreeWidget):
             self._dragitem is not None
             and self._draggable
             and (e.buttons() & Qt.MouseButton.LeftButton)
-            and (e.pos() - self._dragpos).manhattanLength()
+            and (eventpos(e) - self._dragpos).manhattanLength()
             >= QApplication.startDragDistance()
         ):
             mime = QMimeData()

@@ -41,6 +41,7 @@ from qtsymbols import (
     QPoint,
     QToolButton,
     QBrush,
+    eventpos,
 )
 
 try:
@@ -381,12 +382,12 @@ class _HueSatMap(QWidget):
             return
         self._dragging = True
         self.grabMouse()
-        self._update_from_pos(event.pos())
+        self._update_from_pos(eventpos(event))
 
     def mouseMoveEvent(self, event):
         if not self._dragging or not (event.buttons() & Qt.MouseButton.LeftButton):
             return
-        self._update_from_pos(event.pos())
+        self._update_from_pos(eventpos(event))
 
     def mouseReleaseEvent(self, event):
         if event.button() != Qt.MouseButton.LeftButton or not self._dragging:
@@ -455,7 +456,7 @@ class _PaletteGrid(QWidget):
         if event.button() != Qt.MouseButton.LeftButton or not self._colors:
             return
         for i, cell in enumerate(self._build_rects(self.rect())):
-            if cell.contains(event.pos()):
+            if cell.contains(eventpos(event)):
                 self._selected = self._colors[i]
                 self.update()
                 self.colorSelected.emit(QColor(self._selected))

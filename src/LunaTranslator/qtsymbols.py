@@ -30,3 +30,9 @@ def eventpos(event):
 
 def eventglobalpos(event):
     return event.globalPos() if isqt5 else event.globalPosition().toPoint()
+
+
+# Qt5 的 QStyle.State_* 是 int-like 旗标（可 int()），Qt6 是 enum.Flag
+# （int() 抛 TypeError，须取 .value）。
+def stylestateint(state):
+    return int(state) if isqt5 else state.value

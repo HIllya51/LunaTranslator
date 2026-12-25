@@ -857,7 +857,9 @@ class MySwitch(QCheckBox):
         if not self.isVisible():
             # 显示前同步插件的状态跟踪属性：否则首帧绘制会当作 off→on 状态
             # 变化，播放 150ms 切换动画（初始化为 On 的开关每次显示都闪一下）
-            state = int(QStyle.StateFlag.State_Enabled) | (int(QStyle.StateFlag.State_On) if check else 0)
+            state = stylestateint(QStyle.StateFlag.State_Enabled) | (
+                stylestateint(QStyle.StateFlag.State_On) if check else 0
+            )
             self.setProperty("_q_stylestate", state)
 
     def event(self, a0: QEvent) -> bool:
@@ -951,7 +953,7 @@ class resizableframeless(saveposwindow_1):
         self.startx = gpos.x()
         self.starth = self.height()
         self.startw = self.width()
-        pos = event.pos()
+        pos = eventpos(event)
         if self._corner_youxia.contains(pos):
             self._corner_drag_youxia = True
             self.isDragging.emit(True)
@@ -992,7 +994,7 @@ class resizableframeless(saveposwindow_1):
 
     def mouseMoveEvent(self, event: QMouseEvent):
 
-        pos = event.pos()
+        pos = eventpos(event)
         gpos = QCursor.pos()
         if self._corner_youxia.contains(pos):
             self.setCursor(Qt.CursorShape.SizeFDiagCursor)
@@ -1567,7 +1569,7 @@ class MiddleClickTab(QTabWidget):
 
     def mouseReleaseEvent(self, a0: QMouseEvent):
         if a0.button() == Qt.MouseButton.MiddleButton:
-            i = self.tabBar().tabAt(a0.pos())
+            i = self.tabBar().tabAt(eventpos(a0))
             if i != -1:
                 self.midclicked.emit(i)
         return super().mouseReleaseEvent(a0)
@@ -3817,7 +3819,24 @@ if TYPE_CHECKING or isqt5:
 else:
 
     class VisLFormLayout(LFormLayout):
-        pass
+        # Qt6 走原生 QFormLayout。其 setRowVisible 对不存在的行会越界
+        # 直接段错误（Qt5 的 QGridLayout 版本有行存在性检查），这里
+        # 补同样的守卫；越界行记录下来，addRow 时再应用。
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._pendingrv = {}
+
+        def setRowVisible(self, row_index, visible):
+            if row_index >= self.rowCount():
+                self._pendingrv[row_index] = visible
+                return
+            super().setRowVisible(row_index, visible)
+
+        def addRow(self, *args, **kwargs):
+            row_index = self.rowCount()
+            super().addRow(*args, **kwargs)
+            if row_index in self._pendingrv:
+                super().setRowVisible(row_index, self._pendingrv.pop(row_index))
 
 
 def createfoldgrid(
@@ -3904,7 +3923,7 @@ class SClickableLabel(QLabel):
         if (
             self._Clickable
             and event.button() == Qt.MouseButton.LeftButton
-            and self.rect().contains(event.pos())
+            and self.rect().contains(eventpos(event))
         ):
             self.clicked.emit()
         super().mouseReleaseEvent(event)
@@ -3995,7 +4014,7 @@ class PopupWidget(QWidget):
         self.show()
 
     def mousePressEvent(self, event: QMouseEvent):
-        if not self.rect().contains(event.pos()):
+        if not self.rect().contains(eventpos(event)):
             return super().mousePressEvent(event)
 
         if event.button() == Qt.MouseButton.LeftButton:
@@ -4003,13 +4022,13 @@ class PopupWidget(QWidget):
             self.offset = QCursor.pos() - self.pos()
 
     def mouseMoveEvent(self, event: QMouseEvent):
-        if not self.rect().contains(event.pos()):
+        if not self.rect().contains(eventpos(event)):
             return super().mouseMoveEvent(event)
         if self.dragging:
             self.move(QCursor.pos() - self.offset)
 
     def mouseReleaseEvent(self, event: QMouseEvent):
-        if not self.rect().contains(event.pos()):
+        if not self.rect().contains(eventpos(event)):
             return super().mouseReleaseEvent(event)
         if event.button() == Qt.MouseButton.LeftButton:
             self.dragging = False

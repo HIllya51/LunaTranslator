@@ -164,14 +164,14 @@ class ItemWidget(QWidget):
             print_exc()
 
     def mousePressEvent(self, ev) -> None:
-        self._presspos = ev.pos()
+        self._presspos = eventpos(ev)
         self.click()
 
     def mouseMoveEvent(self, e) -> None:
         # 按住拖动超过阈值 -> 启动拖拽（acceptDrops=False 时 dropEvent 不会触发，
         # 拖拽启动本身由 gridpage 的 acceptDrops 状态控制——见 _apply_tag_filter）
         if e.buttons() & Qt.MouseButton.LeftButton and self.acceptDrops() and (
-            e.pos() - getattr(self, "_presspos", e.pos())
+            eventpos(e) - getattr(self, "_presspos", eventpos(e))
         ).manhattanLength() >= QApplication.startDragDistance():
             drag = QDrag(self)
             mime = QMimeData()

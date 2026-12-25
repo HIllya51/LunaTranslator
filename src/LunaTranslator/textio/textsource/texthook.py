@@ -108,6 +108,53 @@ I18NQueryCallback = CFUNCTYPE(c_void_p, c_wchar_p)
 EmuGameInfoCallback = CFUNCTYPE(None, c_wchar_p, c_wchar_p, c_wchar_p)
 
 
+class _LockedList(list):
+    """selectedhook 专用：LunaHost 回调在原生线程改、GUI 线程
+    （选择文本窗口）也改。CPython 的 list 自身受 GIL 保护不会崩，
+    但"读-改-写"复合操作（index 后 remove、len 后 insert）仍会竞态
+    产生 ValueError/IndexError 或顺序错乱。用一把可重入锁把每个
+    list 操作包成原子；对外仍是 list（isinstance/迭代/json 序列化
+    不受影响）。"""
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self._lock = threading.RLock()
+
+    def _atomic(self, fn, *a, **k):
+        with self._lock:
+            return fn(*a, **k)
+
+    def append(self, *a):
+        self._atomic(super().append, *a)
+
+    def insert(self, *a):
+        self._atomic(super().insert, *a)
+
+    def remove(self, *a):
+        self._atomic(super().remove, *a)
+
+    def pop(self, *a):
+        return self._atomic(super().pop, *a)
+
+    def index(self, *a):
+        return self._atomic(super().index, *a)
+
+    def __contains__(self, v):
+        return self._atomic(list.__contains__, self, v)
+
+    def __len__(self):
+        return self._atomic(list.__len__, self)
+
+    def copy(self):
+        return self._atomic(list.copy, self)
+
+    def __getitem__(self, i):
+        return self._atomic(list.__getitem__, self, i)
+
+    def __iter__(self):
+        return iter(self.copy())
+
+
 class texthook(basetext):
 
     @property
@@ -148,7 +195,7 @@ class texthook(basetext):
         self.maybepids: "set[int]" = set()
         self.maybepidslock = threading.Lock()
         self.keepref = []
-        self.selectedhook = []
+        self.selectedhook = _LockedList()
         self.usermanualaccepthooks = []
         self.multiselectedcollector = []
         self.multiselectedcollectorlock = threading.Lock()
@@ -791,10 +838,15 @@ class texthook(basetext):
                 self.multiselectedcollector.clear()
 
     def dispatchtextlines(self, keyandtexts: list):
-        try:
-            keyandtexts.sort(key=lambda xx: self.selectedhook.index(xx[0]))
-        except:
-            pass
+        # 按 selectedhook 中的顺序排；key 可能已被移除（线程竞态），
+        # 回退到末尾（len）而不是整体放弃排序
+        keyandtexts.sort(
+            key=lambda xx: (
+                self.selectedhook.index(xx[0])
+                if xx[0] in self.selectedhook
+                else len(self.selectedhook)
+            )
+        )
         _collector = globalconfig["multihookmergeby"].join([_[1] for _ in keyandtexts])
         self.dispatchtext(_collector)
 

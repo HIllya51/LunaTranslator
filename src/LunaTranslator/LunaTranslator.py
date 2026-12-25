@@ -174,7 +174,7 @@ class BASEOBJECT(QObject):
     createimageviewsig = pyqtSignal(QWidget)
     switchtotspage = pyqtSignal()
     RichMessageBox = pyqtSignal(object)
-    starttranslatefiles = pyqtSignal(list)
+    starttranslatefiles = pyqtSignal(object)
     ocr_search_word_save_image = pyqtSignal(QImage)
     llamacppstatus = pyqtSignal(int)
     llamacppstdout = pyqtSignal(str)
