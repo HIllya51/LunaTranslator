@@ -270,7 +270,11 @@ int is_valid_following_byte(unsigned char byte)
 }
 int utf8charlen(const char *str)
 {
-  if ((!str) || (!*str))
+  return utf8charlen(str, strlen(str));
+}
+int utf8charlen(const char *str, size_t size)
+{
+  if ((!str) || (!*str) || (size == 0))
     return 0;
   unsigned char first_byte = (unsigned char)*str;
 
@@ -282,7 +286,7 @@ int utf8charlen(const char *str)
   else if ((first_byte & 0xE0) == 0xC0)
   {
     // 110xxxxx - 2 byte character
-    if (is_valid_following_byte((unsigned char)str[1]))
+    if (size >= 2 && is_valid_following_byte((unsigned char)str[1]))
     {
       return 2;
     }
@@ -290,7 +294,8 @@ int utf8charlen(const char *str)
   else if ((first_byte & 0xF0) == 0xE0)
   {
     // 1110xxxx - 3 byte character
-    if (is_valid_following_byte((unsigned char)str[1]) &&
+    if (size >= 3 &&
+        is_valid_following_byte((unsigned char)str[1]) &&
         is_valid_following_byte((unsigned char)str[2]))
     {
       return 3;
@@ -299,7 +304,8 @@ int utf8charlen(const char *str)
   else if ((first_byte & 0xF8) == 0xF0)
   {
     // 11110xxx - 4 byte character
-    if (is_valid_following_byte((unsigned char)str[1]) &&
+    if (size >= 4 &&
+        is_valid_following_byte((unsigned char)str[1]) &&
         is_valid_following_byte((unsigned char)str[2]) &&
         is_valid_following_byte((unsigned char)str[3]))
     {
@@ -314,7 +320,10 @@ bool isStringUtf8(const std::string_view str)
   size_t len = 0;
   while (len < str.size())
   {
-    auto l = utf8charlen(len + str.data());
+    // pass the remaining length: the buffer is not NUL-terminated, so
+    // reading a truncated multi-byte sequence at its very end must not
+    // look past it (a lead byte on the last byte of a page = crash)
+    auto l = utf8charlen(str.data() + len, str.size() - len);
     if (!l)
       break;
     len += l;

@@ -166,6 +166,7 @@ CharT *strncpyEx(CharT *s, const CharT *r, size_t sz)
 }
 
 int utf8charlen(const char *str);
+int utf8charlen(const char *str, size_t size);
 bool isStringUtf8(const std::string_view str);
 inline bool disable_mbwc = false;
 inline bool disable_wcmb = false;
