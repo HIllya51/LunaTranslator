@@ -485,10 +485,6 @@ class hookselect(closeashidewindow):
         row = self.querykeyindex(key)
         if row == -1:
             return
-        # 被移除的钩子若之前被选取过，须一并从 selectedhook 摘除，
-        # 否则顺序计算（及其长度）仍会把它计入
-        if self.textsource:
-            self.textsource.edit_selectedhook_remove(key)
         self.ttCombomodelmodel.removeRow(row)
         self.solveifembedablenumdecreaseto0(key)
         self.refreshordercol()

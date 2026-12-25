@@ -662,6 +662,9 @@ class texthook(basetext):
     def onremovehook(self, hc, hn: bytes, tp):
         key = (hc, hn.decode("utf8"), tp)
         gobject.base.hookselectdialog.removehooksignal.emit(key)
+        # 被移除的钩子若之前被选取过，须一并从 selectedhook 摘除，
+        # 否则顺序计算（及其长度）仍会把它计入
+        self.edit_selectedhook_remove(key)
 
     def match_compatibility(self, key, key2):
         hc, hn, tp = key
