@@ -323,7 +323,7 @@ class webview_common(dataget):
     def setcolorstyle(self, _=None):
         mp = {}
         for color in self.colorset:
-            mp[color.asklass()] = color.get()
+            mp[color.asklass()] = self._qcolor_as_rgba(color.get())
         style = self._getstylevalid()
         styleargs = globalconfig["rendertext"]["webview"][style].get("args", {})
         infos = dict(color=mp, style=style, styleargs=styleargs)
