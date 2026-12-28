@@ -261,7 +261,10 @@ def _remove_control(line: str) -> str:
 
 
 def _remove_not_in_ja_bracket(line: str) -> str:
-    sections = re.findall(r"「[^」]*」", line)
+    if line.isascii():
+        sections = re.findall(r"\"[^\"]*\"", line)
+    else:
+        sections = re.findall(r"「[^」]*」", line)
     return "".join(sections) if sections else line
 
 
