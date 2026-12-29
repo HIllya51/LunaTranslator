@@ -335,13 +335,17 @@ def fenciqisettings(self):
         ),
     )
     l1.addWidget(_3())
-    l1.addStretch(1)
-    btn = LPushButton("资源下载")
-    btn.setCheckable(True)
+    # 下载图标紧跟设置按钮右边（同 MDict）：点击展开/收起资源下载面板
+    dlbtn = IconButton(
+        icon="fa.download",
+        checkable=True,
+        checkablechangecolor=False,
+        tips="资源下载",
+    )
     reflist = []
-    btn.clicked.connect(functools.partial(clickcallback, reflist, lay))
-    l1.addWidget(btn)
-    l1.addStretch(8)
+    dlbtn.clicked.connect(functools.partial(clickcallback, reflist, lay))
+    l1.addWidget(dlbtn)
+    l1.addStretch(1)
     return box
 
 
