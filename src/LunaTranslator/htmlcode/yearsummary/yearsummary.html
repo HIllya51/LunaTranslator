@@ -2,314 +2,661 @@
 <html lang="en">
 
 <head>
-    <title>年度总结</title>
+    <title>Year in Gaming</title>
     <meta charset="UTF-8">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/wordcloud@1.1.1/src/wordcloud2.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/echarts@latest/dist/echarts.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@latest/dist/echarts-wordcloud.min.js"></script>
     <script src="yearsummary.value.js"></script>
     <style>
-        .page {
-            display: none;
+        :root {
+            --accent: #60cdff;
+            --accent-soft: rgba(96, 205, 255, 0.18);
+            --bg: #1b1b1f;
+            --card: rgba(255, 255, 255, 0.055);
+            --card-strong: rgba(255, 255, 255, 0.09);
+            --stroke: rgba(255, 255, 255, 0.08);
+            --text: #f3f3f3;
+            --muted: rgba(243, 243, 243, 0.62);
+            --dim: rgba(243, 243, 243, 0.36);
+            --line: #a78bfa;
+            --heat0: rgba(255, 255, 255, 0.07);
+            --heat1: rgba(96, 205, 255, 0.3);
+            --heat2: rgba(96, 205, 255, 0.55);
+            --heat3: rgba(96, 205, 255, 0.8);
+            --heat4: #a5e6ff;
         }
 
-        .vboxlayout {
-            display: flex;
-            flex-direction: column;
+        html[data-theme="light"] {
+            --accent: #0078d4;
+            --accent-soft: rgba(0, 120, 212, 0.12);
+            --bg: #f4f4f7;
+            --card: #ffffff;
+            --card-strong: #ffffff;
+            --stroke: rgba(0, 0, 0, 0.07);
+            --text: #1b1b1f;
+            --muted: rgba(27, 27, 31, 0.66);
+            --dim: rgba(27, 27, 31, 0.42);
+            --line: #7c3aed;
+            --heat0: rgba(0, 0, 0, 0.06);
+            --heat1: rgba(0, 120, 212, 0.3);
+            --heat2: rgba(0, 120, 212, 0.55);
+            --heat3: rgba(0, 120, 212, 0.8);
+            --heat4: #005a9e;
         }
 
-        .hboxlayout {
-            display: flex;
-            flex-direction: row;
-
+        * {
+            box-sizing: border-box;
         }
 
-        .active {
-            display: block;
-        }
-
-        .buttons {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background-color: pink;
-            color: white;
-            text-align: center;
-            padding: 15px 0;
-            border: none;
-            font-size: 18px;
-            cursor: pointer;
-        }
-
-        .page {
-            height: calc(100vh - 100px);
-        }
-
-        #wordcloud,
-        #wordcloud2 {
-            width: 100%;
-            height: 100%;
-        }
-
-        .container {
-            overflow: hide;
-            padding: 10px;
-            gap: 20px;
-            height: 100%;
-        }
-
-
-        .left-box h1 {
+        html,
+        body {
             margin: 0;
-            font-size: 24px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .left-box p {
-            line-height: 1.6;
+        ::-webkit-scrollbar {
+            width: 10px;
         }
 
-        /* Right Boxes (Detail boxes) */
-        .right-box {
-            height: 100%;
-            flex: 3;
-            gap: 20px;
+        ::-webkit-scrollbar-thumb {
+            background: rgba(128, 128, 128, 0.35);
+            border-radius: 10px;
+            border: 3px solid transparent;
+            background-clip: padding-box;
         }
 
-        /* Right Boxes (Detail boxes) */
-        .left-box {
-            flex: 1;
-            gap: 20px;
+        .wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 40px 32px 72px;
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 14px;
         }
 
-        .box {
-            background-color: #ffffff;
-            padding: 15px;
+        .card {
+            background: var(--card);
+            border: 1px solid var(--stroke);
+            border-radius: 14px;
+            padding: 20px 22px;
+            animation: rise .5s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        .card:nth-child(2) { animation-delay: .05s; }
+        .card:nth-child(3) { animation-delay: .1s; }
+        .card:nth-child(4) { animation-delay: .15s; }
+        .card:nth-child(5) { animation-delay: .2s; }
+        .card:nth-child(6) { animation-delay: .25s; }
+        .card:nth-child(7) { animation-delay: .3s; }
+        .card:nth-child(n+8) { animation-delay: .35s; }
+
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .span-12 { grid-column: span 12; }
+        .span-8 { grid-column: span 8; }
+        .span-6 { grid-column: span 6; }
+        .span-4 { grid-column: span 4; }
+        .span-3 { grid-column: span 3; }
+
+        @media (max-width: 880px) {
+            .span-8, .span-6, .span-4, .span-3 { grid-column: span 12; }
+        }
+
+        .eyebrow {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            margin: 0 0 8px;
+            line-height: 1.15;
+        }
+
+        h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 12px;
+            letter-spacing: -.01em;
+        }
+
+        h2 small {
+            font-weight: 400;
+            color: var(--muted);
+            margin-left: 8px;
+            font-size: 13px;
+        }
+
+        .lead {
+            color: var(--muted);
+            font-size: 20px;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .lead b {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .stat .n {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.1;
+        }
+
+        .stat .n em {
+            font-style: normal;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--muted);
+            margin-left: 3px;
+        }
+
+        .stat .l {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        .stat .s {
+            color: var(--dim);
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .tip {
+            position: fixed;
+            pointer-events: none;
+            background: var(--card-strong);
+            border: 1px solid var(--stroke);
+            color: var(--text);
+            padding: 6px 10px;
             border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            transform: translate(-50%, calc(-100% - 10px));
+            transition: opacity .12s;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+            z-index: 9;
+        }
+
+        .tip.on { opacity: 1; }
+        .tip b { color: var(--accent); }
+
+        .chart { width: 100%; height: auto; display: block; overflow: visible; }
+        .chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+        .chart .grid { stroke: var(--stroke); }
+        .chart .bar { cursor: default; transition: opacity .15s; }
+        .chart .bar:hover { opacity: .75; }
+
+        /* ---- GitHub-style contribution graph ---- */
+        .gh {
+            display: grid;
+            grid-template-columns: 28px 1fr;
+            grid-template-rows: 16px auto;
+            gap: 3px 4px;
+            margin-top: 4px;
+        }
+
+        .gh .months {
+            grid-column: 2;
+            grid-row: 1;
+            display: grid;
+            grid-template-columns: repeat(53, minmax(0, 1fr));
+            font-size: 11px;
+            color: var(--muted);
+            white-space: nowrap;
             overflow: hidden;
         }
 
-        .bigbox {
-            background-color: #ffffff;
-            margin-left: 10px;
-            margin-right: 10px;
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        .gh .months span { overflow: visible; }
+
+        .gh .wd {
+            grid-column: 1;
+            grid-row: 2;
+            display: grid;
+            grid-template-rows: repeat(7, 13px);
+            gap: 3px;
+            font-size: 10px;
+            color: var(--dim);
+            line-height: 13px;
+        }
+
+        .gh .cells {
+            grid-column: 2;
+            grid-row: 2;
+            display: grid;
+            grid-template-rows: repeat(7, 13px);
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            gap: 3px;
+        }
+
+        .gh .cells div {
+            width: 100%;
+            height: 13px;
+            border-radius: 2px;
+            background: var(--heat0);
+        }
+
+        .gh .cells div.h1 { background: var(--heat1); }
+        .gh .cells div.h2 { background: var(--heat2); }
+        .gh .cells div.h3 { background: var(--heat3); }
+        .gh .cells div.h4 { background: var(--heat4); }
+        .gh .cells div.empty { background: transparent; }
+
+        /* ---- top games: ranked list with proportion bars ---- */
+        .games { display: flex; flex-direction: column; gap: 4px; }
+
+        .game {
+            display: grid;
+            grid-template-columns: 26px 32px minmax(0, 1fr) 340px 84px;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 10px;
+            border-radius: 10px;
+        }
+
+        .game:hover { background: var(--card-strong); }
+
+        .game .rank {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--dim);
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .game:nth-child(1) .rank { color: var(--accent); }
+
+        .game img {
+            width: 24px;
+            height: 34px;
+            object-fit: cover;
+            border-radius: 4px;
+            background: var(--heat0);
+        }
+
+        .game .t {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .game .m { color: var(--dim); font-size: 12px; }
+
+        .game .track {
+            height: 8px;
+            border-radius: 4px;
+            background: var(--heat0);
             overflow: hidden;
         }
 
-        .right-box .box h3 {
-            margin-top: 0;
-            font-size: 18px;
-        }
-
-        .right-box .box p {
-            line-height: 1.4;
-        }
-
-        .zitiupup {
-            font-size: 1.5em;
-            display: inline-block;
-        }
-
-        .imagecontainer {
-            width: 20%;
-            height: auto;
-            aspect-ratio: 1 / 1.5;
-        }
-
-        .imagexx {
+        .game .track i {
+            display: block;
             height: 100%;
-            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+            border-radius: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-soft));
         }
 
-        #imagetop25 {
-            line-height: 0;
-            overflow: hidden;
+        .game .h {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            white-space: nowrap;
         }
+
+        .game .h small { display: block; color: var(--dim); font-weight: 400; font-size: 11px; }
+
+        /* ---- month cards ---- */
+        .months-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        @media (max-width: 880px) { .months-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+        .mcard {
+            background: var(--card-strong);
+            border: 1px solid var(--stroke);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+
+        .mcard .mt {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+        }
+
+        .mcard .mt .nm { font-weight: 600; font-size: 14px; }
+        .mcard .mt .hr { color: var(--muted); font-size: 13px; }
+        .mcard .mt .hr b { color: var(--text); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+        .covers {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .cover { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+
+        .cover img {
+            width: 100%;
+            aspect-ratio: 3 / 4.2;
+            object-fit: cover;
+            border-radius: 7px;
+            background: var(--heat0);
+        }
+
+        .cover .ct {
+            font-size: 11.5px;
+            line-height: 1.25;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cover .ch { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+        .empty { color: var(--dim); font-style: italic; font-size: 13px; margin: 0; }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+
+        .chip {
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: var(--card-strong);
+            border: 1px solid var(--stroke);
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+
+        .chip b { color: var(--accent); font-weight: 600; margin-left: 5px; font-variant-numeric: tabular-nums; }
+
     </style>
 </head>
 
 <body>
+    <div id="app"></div>
+    <div class="tip" id="tip"></div>
 
-    <div class="page active" id="page1">
-        <div class="container hboxlayout">
-            <!-- Left Box (Main content) -->
-            <div class="left-box vboxlayout">
-                <div class="box">
-                    <h1>今年你一共总玩了 <div class="zitiupup" id="GAMES_YEAR_PLAYED"></div> 个游戏
-                    </h1>
-                </div>
-                <div class="box" style="flex: 10;">
-                    <h3>今年你的累计游戏时长 <div class="zitiupup" id="TIME_YEAR_PLAYED"></div> 小时，有 <div class="zitiupup"
-                            id="TIME_YEAR_PLAYED_DAY"></div> 天玩了游戏，累计阅读字数达 <div class="zitiupup"
-                            id="COUNT_ZISHU_YEAR_PLAYED"></div>
-                    </h3>
-                    <canvas id="everymonth" width="100%" height="100%"></canvas>
-                </div>
-            </div>
-
-            <!-- Right Box (Detail Boxes) -->
-            <div class="right-box vboxlayout">
-
-                <div class="box" style="height: 100%;">
-                    <div class=" imagexx">
-                        <div id="imagetop25"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="page bigbox" id="page2">
-        <div class="vboxlayout" style="height: 100%;">
-            <h1 style="text-align: center; flex:1">你所玩的游戏的标签</h1>
-            <div style="flex:10;">
-                <div id="wordcloud"></div>
-            </div>
-        </div>
-    </div>
-    <div class="page bigbox" id="page3">
-        <div class="vboxlayout" style="height: 100%;">
-            <h1 style="text-align: center; flex:1">你所玩的游戏的开发商</h1>
-            <div style="flex:10;">
-                <div id="wordcloud2"></div>
-            </div>
-        </div>
-    </div>
-    <div class="buttons"> Next</div>
     <script>
-        havedatamonth = []
-        havedatamonth_v = []
-        let month = new Date().getMonth() + 1;
-        for (let i = 0; i < 12; i += 1) {
-            if (everymonth_time[month]) {
-                havedatamonth.push(month)
-                havedatamonth_v.push(everymonth_time[month] / 3600)
+        const Y = window.__YEAR__;
+        const zh = Y.lang === "zh";
+        document.documentElement.dataset.theme = Y.dark ? "dark" : "light";
+        document.documentElement.lang = zh ? "zh" : "en";
+        document.title = zh ? "年度总结" : "Year in Gaming";
+
+        const T = zh ? {
+            eyebrow: " · LunaTranslator",
+            title: "我的游戏年度总结",
+            played: (g, h, d, w) => `这一年你玩了 <b>${g}</b> 个游戏，共计 <b>${h}</b> 小时、跨越 <b>${d}</b> 天，阅读了 <b>${w}</b> 个字。`,
+            noData: "这段时间还没有游玩记录。启动一个游戏开始统计吧。",
+            total: "总游玩时长", sessions: (n, a) => `共 ${n} 次 · 平均 ${a} 小时`,
+            days: "游玩天数", perDay: (h) => `每个活跃天 ${h} 小时`,
+            chars: "阅读字数", charsPerDay: (w) => `每个活跃天 ${w} 字`,
+            streak: "最长连击", streakNow: (n) => n ? `当前已连续 ${n} 天` : "当前无连击",
+            monthTitle: "游玩时长与阅读量", monthSub: "柱：小时 · 线：字数", peak: "峰值",
+            weekday: "星期分布", favourite: "最常",
+            activity: "活动", activitySub: "最近 12 个月",
+            top: "游戏排行", topSub: "按游玩时长", sessions_: (n) => `${n} 次`,
+            monthByMonth: "每月游戏", monthByMonthSub: "当月玩得最多的游戏",
+            tags: "标签", tagsSub: (n) => `共 ${n} 个`, devs: "开发商", devsSub: (n) => `共 ${n} 家`,
+            noMeta: "还没有元数据 —— 从 VNDB / Bangumi 获取游戏信息后，这里会显示标签和开发商。",
+            nothing: "暂无内容",
+            h: "小时", d: "天", hours_: (h) => `${h} 小时`, chars_: (w) => `${w} 字`,
+            legendHours: "游玩时长（小时）", legendChars: "阅读字数",
+            WD: ["一", "二", "三", "四", "五", "六", "日"],
+            WDl: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+            MON: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
+        } : {
+            eyebrow: " · LunaTranslator",
+            title: "Your Year in Gaming",
+            played: (g, h, d, w) => `You played <b>${g}</b> game${g === 1 ? "" : "s"} for <b>${h}</b> hours across <b>${d}</b> days — and read <b>${w}</b> characters.`,
+            noData: "No play time recorded for this period yet. Launch a game to start counting.",
+            total: "Total play time", sessions: (n, a) => `${n} sessions · avg ${a} h`,
+            days: "Days played", perDay: (h) => `${h} h per active day`,
+            chars: "Characters read", charsPerDay: (w) => `${w} per active day`,
+            streak: "Longest streak", streakNow: (n) => n ? `current: ${n} days` : "no active streak",
+            monthTitle: "Play time & reading", monthSub: "bars: hours · line: characters", peak: "peak",
+            weekday: "By weekday", favourite: "top",
+            activity: "Activity", activitySub: "last 12 months",
+            top: "Top games", topSub: "by play time", sessions_: (n) => `${n} sessions`,
+            monthByMonth: "Month by month", monthByMonthSub: "most played per month",
+            tags: "Tags", tagsSub: (n) => `${n} in total`, devs: "Developers", devsSub: (n) => `${n} in total`,
+            noMeta: "No metadata yet — fetch game info from VNDB / Bangumi to see tags and developers here.",
+            nothing: "Nothing to show.",
+            h: "h", d: "d", hours_: (h) => `${h} h`, chars_: (w) => `${w} chars`,
+            legendHours: "Play time (h)", legendChars: "Characters read",
+            WD: ["M", "T", "W", "T", "F", "S", "S"],
+            WDl: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+            MON: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        };
+
+        const $ = (s, el = document) => el.querySelector(s);
+        const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+        const fmtInt = (n) => Math.round(n || 0).toLocaleString("en-US");
+        const tip = $("#tip");
+        const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+        const path = (p) => String(p).replace(/\\/g, "/").replace(/"/g, "&quot;");
+
+        function showTip(evt, html) {
+            tip.innerHTML = html; tip.classList.add("on");
+            const r = evt.currentTarget.getBoundingClientRect();
+            tip.style.left = (r.left + r.width / 2) + "px";
+            tip.style.top = r.top + "px";
+        }
+        function hideTip() { tip.classList.remove("on"); }
+
+        const NS = "http://www.w3.org/2000/svg";
+        function el(tag, attrs = {}, parent = null) {
+            const e = document.createElementNS(NS, tag);
+            for (const k in attrs) e.setAttribute(k, attrs[k]);
+            if (parent) parent.appendChild(e);
+            return e;
+        }
+        function svgEl(w, h) { return el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, class: "chart" }); }
+        function txt(parent, x, y, s, anchor = "middle") {
+            const t = el("text", { x, y, "text-anchor": anchor }, parent);
+            t.textContent = s; return t;
+        }
+        function niceMax(v) {
+            if (v <= 0) return 1;
+            const p = Math.pow(10, Math.floor(Math.log10(v)));
+            const m = v / p;
+            return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+        }
+
+        // ---- combined: monthly hours (bars, left axis) + characters (line, right axis) ----
+        function monthChart() {
+            const W = 900, H = 250, L = 48, R = 60, B = 26, Tp = 14;
+            const svg = svgEl(W, H);
+            const iw = W - L - R, ih = H - Tp - B;
+            const maxH = niceMax(Math.max(...Y.month_hours, 1));
+            const maxW = niceMax(Math.max(...Y.words_m, 1));
+            const step = iw / 12, bw = Math.min(34, step * .5);
+            for (let i = 0; i <= 4; i++) {
+                const y = Tp + ih - ih * i / 4;
+                el("line", { x1: L, x2: L + iw, y1: y, y2: y, class: "grid" }, svg);
+                txt(svg, L - 8, y + 4, fmtInt(maxH * i / 4), "end");
+                txt(svg, L + iw + 8, y + 4, fmtInt(maxW * i / 4), "start");
             }
-            month -= 1;
-            if (month == 0) month = 12;
-        }
-        var ctx = document.getElementById('everymonth').getContext('2d');
-        let lastshowmonth = 0;
-        TOP25_TIME_IMAGE_M[0] = TOP25_TIME_IMAGE
-        var myChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: havedatamonth,
-                datasets: [{
-                    label: '每月游戏时长',
-                    data: havedatamonth_v,
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                scales: {
-                    x: {
-                        title: {
-                            display: true,
-                            text: '月'
-                        }
-                    },
-                    y: {
-                        display: true,
-                        text: '小时',
-                        beginAtZero: true
-                    }
-                },
-                onHover: function (event, chartElement) {
-                    let month = 0
-                    if (chartElement.length > 0) {
-                        month = havedatamonth[chartElement[0].index]
-                    }
-                    if (lastshowmonth == month)
-                        return
-                    lastshowmonth = month
-                    document.getElementById('imagetop25').innerHTML = ''
-                    TOP25_TIME_IMAGE_M[month].forEach((path) => {
-                        let img = document.createElement('img')
-                        img.src = path
-                        img.classList.add('imagecontainer')
-                        document.getElementById('imagetop25').appendChild(img)
-                    })
-                },
-            }
-        });
-        document.getElementById('TIME_YEAR_PLAYED_DAY').innerText = TIME_YEAR_PLAYED_DAY
-        document.getElementById('GAMES_YEAR_PLAYED').innerText = GAMES_YEAR_PLAYED
-        document.getElementById('TIME_YEAR_PLAYED').innerText = TIME_YEAR_PLAYED
-        document.getElementById('COUNT_ZISHU_YEAR_PLAYED').innerText = COUNT_ZISHU_YEAR_PLAYED
-        TOP25_TIME_IMAGE.forEach((path) => {
-            let img = document.createElement('img')
-            img.src = path
-            img.classList.add('imagecontainer')
-            document.getElementById('imagetop25').appendChild(img)
-        })
-    </script>
-    <script>
-        document.querySelector('.buttons').addEventListener('click', () => {
-            nextPage()
-        })
-
-        developer_cnt = []
-        webtags_cnt = []
-        for (k in developer) {
-            developer_cnt.push([k,
-                10 * developer[k].length
-            ])
-        }
-        for (k in webtags) {
-            webtags_cnt.push([k,
-                webtags[k].length
-            ])
-        }
-        let currentPage = 1;
-        const totalPages = 3;
-
-        window.addEventListener('resize', () => {
-            WordCloud(document.getElementById('wordcloud'), {
-                list: webtags_cnt
+            const defs = el("defs", {}, svg);
+            const g = el("linearGradient", { id: "bg1", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+            el("stop", { offset: "0%", "stop-color": "var(--accent)" }, g);
+            el("stop", { offset: "100%", "stop-color": "var(--accent)", "stop-opacity": ".5" }, g);
+            let best = 0;
+            Y.month_hours.forEach((h, i) => { if (h > Y.month_hours[best]) best = i; });
+            Y.month_hours.forEach((h, i) => {
+                const bh = Math.max(h / maxH * ih, h > 0 ? 2 : 0);
+                const x = L + i * step + (step - bw) / 2, y = Tp + ih - bh;
+                const r = el("rect", { x, y, width: bw, height: bh, rx: 5, fill: i === best ? "var(--accent)" : "url(#bg1)", class: "bar" }, svg);
+                txt(svg, x + bw / 2, H - 8, T.MON[parseInt(Y.months[i].slice(5)) - 1]);
+                r.addEventListener("mousemove", (e) => showTip(e, `<b>${Y.months[i]}</b><br>${T.hours_(fmt(h))}<br>${T.chars_(fmtInt(Y.words_m[i]))}`));
+                r.addEventListener("mouseleave", hideTip);
             });
-            WordCloud(document.getElementById('wordcloud2'), {
-                list: developer_cnt
-            });
-        });
-        function showPage(page) {
-            // Hide all pages
-            const pages = document.querySelectorAll('.page');
-            pages.forEach(p => p.classList.remove('active'));
-
-            // Show the current page
-            document.getElementById('page' + page).classList.add('active');
-            if (page == 2) {
-                WordCloud(document.getElementById('wordcloud'), {
-                    list: webtags_cnt
+            const pts = Y.words_m.map((v, i) => [L + i * step + step / 2, Tp + ih - v / maxW * ih]);
+            if (Y.words_m.some(v => v > 0)) {
+                el("path", { d: "M" + pts.map(p => p.join(" ")).join(" L"), fill: "none", stroke: "var(--line)", "stroke-width": 2.2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+                pts.forEach((p, i) => {
+                    if (Y.words_m[i] <= 0) return;
+                    const c = el("circle", { cx: p[0], cy: p[1], r: 4, fill: "var(--line)", stroke: "var(--bg)", "stroke-width": 2 }, svg);
+                    c.addEventListener("mousemove", (e) => showTip(e, `<b>${Y.months[i]}</b><br>${T.chars_(fmtInt(Y.words_m[i]))}`));
+                    c.addEventListener("mouseleave", hideTip);
                 });
             }
-            if (page == 3) {
-                WordCloud(document.getElementById('wordcloud2'), {
-                    list: developer_cnt
-                });
-            }
+            // inline legend
+            const lg = el("g", { transform: `translate(${L}, 2)` }, svg);
+            el("rect", { x: 0, y: -8, width: 10, height: 10, rx: 2, fill: "var(--accent)" }, lg);
+            txt(lg, 15, 1, T.legendHours, "start");
+            el("line", { x1: 130, x2: 150, y1: -3, y2: -3, stroke: "var(--line)", "stroke-width": 2.2 }, lg);
+            txt(lg, 155, 1, T.legendChars, "start");
+            return svg;
         }
 
-        function nextPage() {
-            if (currentPage < totalPages) {
-                currentPage++;
-                showPage(currentPage);
-            }
-            else {
-                const pages = document.querySelectorAll('.page');
-                pages.forEach(p => p.classList.add('active'));
-                document.querySelector('.buttons').style.display = 'none';
-            }
+        // ---- weekday ----
+        function weekdayChart() {
+            const W = 300, H = 250, L = 8, B = 26, Tp = 14;
+            const svg = svgEl(W, H);
+            const iw = W - L - 8, ih = H - Tp - B;
+            const max = Math.max(...Y.weekday_hours, 1);
+            const step = iw / 7, bw = step * .6;
+            Y.weekday_hours.forEach((h, i) => {
+                const bh = Math.max(h / max * ih, h > 0 ? 2 : 0);
+                const x = L + i * step + (step - bw) / 2, y = Tp + ih - bh;
+                const r = el("rect", { x, y, width: bw, height: bh, rx: 4, fill: h === max ? "var(--accent)" : "var(--heat2)", class: "bar" }, svg);
+                txt(svg, x + bw / 2, H - 8, T.WD[i]);
+                r.addEventListener("mousemove", (e) => showTip(e, `<b>${T.WDl[i]}</b><br>${T.hours_(fmt(h))}`));
+                r.addEventListener("mouseleave", hideTip);
+            });
+            return svg;
         }
 
-        // Initialize the first page
-        showPage(currentPage);
+        // ---- GitHub-style contribution graph (53 weeks, 7 rows, Monday-first) ----
+        function github() {
+            const wrap = document.createElement("div");
+            wrap.className = "gh";
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const start = new Date(today); start.setDate(start.getDate() - 52 * 7);
+            const shift = (start.getDay() + 6) % 7;
+            const weeks = 53;
+            const months = document.createElement("div"); months.className = "months";
+            const mlabels = new Array(weeks).fill("");
+            let lastM = -1;
+            for (let w = 0; w < weeks; w++) {
+                const dd = new Date(start); dd.setDate(dd.getDate() + w * 7 + shift);
+                if (dd > today) break;
+                if (dd.getMonth() !== lastM) { lastM = dd.getMonth(); mlabels[w] = T.MON[lastM]; }
+            }
+            mlabels.forEach((m) => { const s = document.createElement("span"); s.textContent = m; months.appendChild(s); });
+            const wd = document.createElement("div"); wd.className = "wd";
+            for (let i = 0; i < 7; i++) {
+                const s = document.createElement("span"); s.textContent = T.WD[i];
+                wd.appendChild(s);
+            }
+            const cells = document.createElement("div"); cells.className = "cells";
+            for (let i = 0; i < shift; i++) { const e = document.createElement("div"); e.className = "empty"; cells.appendChild(e); }
+            const d = new Date(start);
+            while (d <= today) {
+                const k = d.toISOString().slice(0, 10);
+                const h = Y.calendar[k] || 0;
+                const cls = h <= 0 ? "" : h < 1.5 ? "h1" : h < 4 ? "h2" : h < 8 ? "h3" : "h4";
+                const c = document.createElement("div");
+                c.className = cls;
+                if (h > 0) {
+                    c.addEventListener("mousemove", (e) => showTip(e, `<b>${k}</b><br>${T.hours_(fmt(h))}`));
+                    c.addEventListener("mouseleave", hideTip);
+                }
+                cells.appendChild(c);
+                d.setDate(d.getDate() + 1);
+            }
+            wrap.appendChild(months); wrap.appendChild(wd); wrap.appendChild(cells);
+            return wrap;
+        }
+
+        const stat = (n, unit, label, sub) => `<div class="stat"><div class="n">${n}${unit ? `<em>${unit}</em>` : ""}</div><div class="l">${label}</div><div class="s">${sub}</div></div>`;
+        const card = (cls, inner) => `<div class="card ${cls}">${inner}</div>`;
+
+        const bestMonth = Y.month_hours.indexOf(Math.max(...Y.month_hours));
+        const peakDay = T.WDl[Y.weekday_hours.indexOf(Math.max(...Y.weekday_hours))];
+        const hasData = Y.games > 0;
+
+        let html = "";
+        html += card("span-12", `
+            <div class="eyebrow">${Y.year}${T.eyebrow}</div>
+            <h1>${T.title}</h1>
+            ${hasData ? `<p class="lead">${T.played(Y.games, fmt(Y.hours), Y.days, fmtInt(Y.words))}</p>` : `<p class="empty" style="font-size:15px">${T.noData}</p>`}
+        `);
+
+        html += card("span-3", stat(fmt(Y.hours), T.h, T.total, T.sessions(Y.sessions, Y.avg_session)));
+        html += card("span-3", stat(Y.days, "", T.days, T.perDay(Y.avg_per_day)));
+        html += card("span-3", stat(fmtInt(Y.words), "", T.chars, T.charsPerDay(fmtInt(Y.words / Math.max(Y.days, 1)))));
+        html += card("span-3", stat(Y.streak_best, T.d, T.streak, T.streakNow(Y.streak_now)));
+
+        html += card("span-8", `<h2>${T.monthTitle} <small>${T.monthSub} · ${T.peak}: ${T.MON[parseInt(Y.months[bestMonth].slice(5)) - 1]} ${fmt(Y.month_hours[bestMonth])} ${T.h}</small></h2><div id="c-month"></div>`);
+        html += card("span-4", `<h2>${T.weekday} <small>${T.favourite}: ${peakDay}</small></h2><div id="c-weekday"></div>`);
+
+        html += card("span-12", `<h2>${T.activity} <small>${T.activitySub}</small></h2><div id="c-gh"></div>
+            `);
+
+        html += card("span-12", `<h2>${T.top} <small>${T.topSub}</small></h2>
+            <div class="games">${Y.top.length ? Y.top.map((g, i) => {
+                const pct = Math.round(g.hours / Math.max(Y.hours, 1) * 100);
+                return `<div class="game">
+                    <div class="rank">${i + 1}</div>
+                    <img src="${path(g.image)}" onerror="this.style.visibility='hidden'">
+                    <div><div class="t" title="${esc(g.title)}">${esc(g.title)}</div><div class="m">${T.sessions_(g.sessions)} · ${g.first} → ${g.last}</div></div>
+                    <div class="track"><i style="width:${Math.max(pct, 1.5)}%"></i></div>
+                    <div class="h">${fmt(g.hours)} ${T.h}<small>${pct}%</small></div>
+                </div>`;
+            }).join("") : `<p class="empty">${T.nothing}</p>`}</div>`);
+
+        html += card("span-12", `<h2>${T.monthByMonth} <small>${T.monthByMonthSub}</small></h2>
+            <div class="months-grid">${Y.months.map((m, i) => {
+                const mi = parseInt(m.slice(5));
+                const tops = Y.top_month[mi] || [];
+                return `<div class="mcard">
+                    <div class="mt"><span class="nm">${T.MON[mi - 1]}</span><span class="hr"><b>${fmt(Y.month_hours[i])}</b> ${T.h}</span></div>
+                    <div class="covers">${tops.length ? tops.slice(0, 4).map(t => `
+                        <div class="cover" title="${esc(t.title)}">
+                            <img src="${path(t.image)}" onerror="this.style.visibility='hidden'">
+                            <div class="ct">${esc(t.title)}</div>
+                            <div class="ch">${T.hours_(fmt(t.hours))}</div>
+                        </div>`).join("") : `<span class="empty">${T.nothing}</span>`}</div>
+                </div>`;
+            }).join("")}</div>`);
+
+        const chips = (arr) => arr.length ? `<div class="chips">${arr.slice(0, 30).map(t => `<span class="chip">${esc(t.name)}<b>${t.count}</b></span>`).join("")}</div>` : `<p class="empty">${T.noMeta}</p>`;
+        html += card("span-6", `<h2>${T.tags} <small>${T.tagsSub(Y.tags.length)}</small></h2>${chips(Y.tags)}`);
+        html += card("span-6", `<h2>${T.devs} <small>${T.devsSub(Y.developers.length)}</small></h2>${chips(Y.developers)}`);
+
+        const app = $("#app");
+        app.className = "wrap";
+        app.innerHTML = html;
+        $("#c-month").appendChild(monthChart());
+        $("#c-weekday").appendChild(weekdayChart());
+        $("#c-gh").appendChild(github());
     </script>
 </body>
 

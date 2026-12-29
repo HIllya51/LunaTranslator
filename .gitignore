@@ -59,3 +59,4 @@ spacy_wrapper
 src/DirectLiveCaptions
 *.onnx
 src/LunaTranslator/defaultconfig/llama.cpp.version.json
+src/LunaTranslator/htmlcode/yearsummary/yearsummary.value.js

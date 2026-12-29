@@ -1,6 +1,6 @@
 from qtsymbols import *
 import gobject
-import os
+import os, time, json
 from gui.usefulwidget import WebviewWidget
 from datetime import datetime, timedelta
 from myutils.config import savehook_new_data, globalconfig, extradatas
@@ -53,14 +53,31 @@ def calc_uid_times(inf):
     return everytimes
 
 
+def _window_months():
+    """统计窗口：截至上个月的近 12 个整月，按时间正序返回 (year, month)。
+    getthisyearinfo 的筛选口径（year*12+month+12 >= 当前月）与此一致：
+    1 月打开时窗口就是去年 1~12 月——年度总结在年初展示的是上一年。"""
+    now = datetime.now()
+    out = []
+    for back in range(12, 0, -1):
+        y, m = now.year, now.month - back
+        while m <= 0:
+            m += 12
+            y -= 1
+        out.append((y, m))
+    return out
+
+
 def getthisyearinfo(allinfos):
-    current_year = datetime.now().year * 12 + datetime.now().month
+    # 严格取窗口内的整月（不含本月）：月份键按 1~12 复用，本月数据若
+    # 混进来会和去年同月号撞在一起（_window_months 只给 12 个槽）
+    win = set(_window_months())
     yearinfos = {}
     for uid, ls in allinfos.items():
         yearinfos[uid] = []
         for s, e in ls:
             date = datetime.fromtimestamp(s)
-            if date.year * 12 + date.month + 12 >= current_year:
+            if (date.year, date.month) in win:
                 yearinfos[uid].append((s, e))
         if len(yearinfos[uid]) == 0:
             yearinfos.pop(uid)
@@ -187,52 +204,182 @@ def getallgamelabels(yearinfos):
     return developers, webtags
 
 
+def _game_title(uid):
+    data = savehook_new_data.get(uid)
+    return (data or {}).get("title") or uid
+
+
+def _month_series(everymonth_time):
+    """近 12 个月按时间正序（含空月），标签用"YYYY-MM"。
+    返回 (labels, hours, year_of_month)。"""
+    labels, hours, years = [], [], []
+    for y, m in _window_months():
+        labels.append("%d-%02d" % (y, m))
+        years.append(y)
+        hours.append(round(everymonth_time.get(m, 0) / 3600, 2))
+    return labels, hours, years
+
+
+def _streaks(everydays):
+    """最长连续游玩天数 + 当前连击（截至今天）。"""
+    days = set()
+    for info in everydays.values():
+        days.update(int(d // 86400) for d in info)
+    if not days:
+        return 0, 0
+    best = cur = 1
+    prev = None
+    for d in sorted(days):
+        cur = cur + 1 if (prev is not None and d == prev + 1) else 1
+        best = max(best, cur)
+        prev = d
+    today = int(time.time() // 86400)
+    streak = 0
+    while (today - streak) in days:
+        streak += 1
+    return best, streak
+
+
+def _hour_histogram(yearinfos):
+    """24 小时分布（按会话起点计，秒）。"""
+    hist = [0] * 24
+    for ls in yearinfos.values():
+        for s, e in ls:
+            hist[datetime.fromtimestamp(s).hour] += e - s
+    return [round(x / 3600, 2) for x in hist]
+
+
+def _weekday_histogram(everydays):
+    """周一..周日的游玩时长（小时）。"""
+    acc = [0] * 7
+    for info in everydays.values():
+        for d, t in info.items():
+            acc[datetime.fromtimestamp(d).weekday()] += t
+    return [round(x / 3600, 2) for x in acc]
+
+
+def _top_games(everytimes, everymonth_uid_time, yearinfos, n=10):
+    """时长前 N 的游戏：标题/封面/时长/月度分布/会话数/首末时间。"""
+    top = []
+    for uid in sorted(everytimes, key=lambda u: -everytimes[u])[:n]:
+        img = getuidimage(uid)
+        if not img:
+            continue
+        months = [round(everymonth_uid_time.get(m, {}).get(uid, 0) / 3600, 2)
+                  for m in range(1, 13)]
+        ss = yearinfos[uid]
+        top.append(dict(
+            title=_game_title(uid), image=img,
+            hours=round(everytimes[uid] / 3600, 1), months=months,
+            sessions=len(ss),
+            first=datetime.fromtimestamp(min(s for s, _ in ss)).strftime("%Y-%m-%d"),
+            last=datetime.fromtimestamp(max(e for _, e in ss)).strftime("%Y-%m-%d"),
+        ))
+    return top
+
+
+def _session_stats(yearinfos):
+    """会话数/平均/最长单次会话（小时）。"""
+    durs = [e - s for ls in yearinfos.values() for s, e in ls if e > s]
+    if not durs:
+        return 0, 0, 0
+    return len(durs), round(sum(durs) / len(durs) / 3600, 2), round(max(durs) / 3600, 1)
+
+
+def _wordcount_thisyear(db):
+    """今年真实阅读字数（game_word_count 按年累计，取代按比例估算）。
+    返回 (总量, 按月 12 项)。"""
+    try:
+        rows = db.querywordcount(None)
+    except Exception:
+        return 0, [0] * 12
+    win = {(y, m): i for i, (y, m) in enumerate(_window_months())}
+    total = 0
+    months = [0] * 12
+    for row in rows:
+        d = datetime.fromtimestamp(row[0])
+        i = win.get((d.year, d.month))
+        if i is None:
+            continue
+        months[i] += row[1]
+        total += row[1]
+    return total, months
+
+
+def _label_counts(labels):
+    """{label: [img,...]} -> [{name, count}]，按出现次数降序。"""
+    out = []
+    for name, imgs in labels.items():
+        if name and imgs:
+            out.append(dict(name=name, count=len(imgs)))
+    out.sort(key=lambda x: -x["count"])
+    return out
+
+
+def _calendar_days(everydays):
+    """日历热力图：{YYYY-MM-DD: hours}（近 12 个月）。"""
+    out = {}
+    for info in everydays.values():
+        for d, t in info.items():
+            k = datetime.fromtimestamp(d).strftime("%Y-%m-%d")
+            out[k] = out.get(k, 0) + t / 3600
+    return {k: round(v, 2) for k, v in out.items()}
+
+
 def yearsummary(self, basel: QHBoxLayout):
+    import json
     allinfos = gobject.base.somedatabase.all()  # {uid:[[s,e]]}
     yearinfos = getthisyearinfo(allinfos)  # {uid:[[s,e]]}
-    alleverytimes = calc_uid_times(allinfos)  # {uid:time}
     everytimes = calc_uid_times(yearinfos)  # {uid:time}
     everydays = geteverygameeveryday(yearinfos)  # {uid:{day_tms:time}}
     everymonth = group_by_month(everydays)  # {uid:{month:time}}
     everymonth_uid_time = everymonths_game_images(everymonth)  # {month:{uid:time}}
-    everymonth_time = {
-        k: sum(v.values()) for k, v in everymonth_uid_time.items()
-    }  # {month:time}
-    uids = list(everytimes.keys())
-    uids.sort(key=lambda x: -everytimes[x])
-    tu = getimages(everytimes)
-    tu_m = {}
-    for m, info in everymonth_uid_time.items():
-        tu_m[m] = getimages(info)
+    everymonth_time = {k: sum(v.values()) for k, v in everymonth_uid_time.items()}
     developer, webtags = getallgamelabels(yearinfos)
+    labels, hours, _years = _month_series(everymonth_time)
+    best_streak, cur_streak = _streaks(everydays)
+    words, words_m = _wordcount_thisyear(gobject.base.somedatabase)
+    sessions, avg_session, longest_session = _session_stats(yearinfos)
+    total_h = sum(everytimes.values()) / 3600
+    days = have_game_days_count(everydays)
+    from myutils.utils import nowisdark
+    from myutils.config import getlanguse
+    from language import Languages
+
+    data = dict(
+        year=_window_months()[-1][0],
+        dark=nowisdark(),
+        lang="zh" if getlanguse() in (Languages.Chinese, Languages.TradChinese) else "en",
+        games=len(everytimes),
+        hours=round(total_h, 1),
+        days=days,
+        avg_per_day=round(total_h / days, 2) if days else 0,
+        avg_per_game=round(total_h / len(everytimes), 1) if everytimes else 0,
+        words=words, words_m=words_m,
+        sessions=sessions, avg_session=avg_session, longest_session=longest_session,
+        streak_best=best_streak, streak_now=cur_streak,
+        months=labels, month_hours=hours,
+        hour_hist=_hour_histogram(yearinfos),
+        weekday_hours=_weekday_histogram(everydays),
+        calendar=_calendar_days(everydays),
+        top=_top_games(everytimes, everymonth_uid_time, yearinfos),
+        # 每月前 4：{title,image,hours}（按当月时长降序）。没有封面的
+        # 游戏不进卡片（只有文字会很空）
+        top_month={
+            str(m): [
+                dict(title=_game_title(u), image=img, hours=round(t / 3600, 1))
+                for u, t in sorted(v.items(), key=lambda x: -x[1])
+                if (img := getuidimage(u))
+            ][:4]
+            for m, v in everymonth_uid_time.items()
+        },
+        developers=_label_counts(developer),
+        tags=_label_counts(webtags),
+    )
     with open(
-        r"LunaTranslator\htmlcode/yearsummary/yearsummary.value.js",
-        "w",
-        encoding="utf8",
+        r"LunaTranslator\htmlcode/yearsummary/yearsummary.value.js", "w", encoding="utf8"
     ) as ff2:
-        ff2.write(
-            r"""
-GAMES_YEAR_PLAYED={GAMES_YEAR_PLAYED}
-TIME_YEAR_PLAYED={TIME_YEAR_PLAYED}
-COUNT_ZISHU_YEAR_PLAYED={COUNT_ZISHU_YEAR_PLAYED}
-TIME_YEAR_PLAYED_DAY={TIME_YEAR_PLAYED_DAY}
-TOP25_TIME_IMAGE={TOP25_TIME_IMAGE}
-TOP25_TIME_IMAGE_M={TOP25_TIME_IMAGE_M}
-everymonth_time={everymonth_time}
-developer={developer}
-webtags={webtags}
-""".format(
-                developer=developer,
-                webtags=webtags,
-                GAMES_YEAR_PLAYED=len(everytimes),
-                TIME_YEAR_PLAYED=int(sum(everytimes.values()) / 3600),
-                COUNT_ZISHU_YEAR_PLAYED=int(guji_word(everytimes, alleverytimes)),
-                TIME_YEAR_PLAYED_DAY=have_game_days_count(everydays),
-                TOP25_TIME_IMAGE=tu,
-                TOP25_TIME_IMAGE_M=tu_m,
-                everymonth_time=everymonth_time,
-            )
-        )
+        ff2.write("window.__YEAR__=" + json.dumps(data, ensure_ascii=False) + ";\n")
 
     link = os.path.abspath(r"LunaTranslator\htmlcode/yearsummary/yearsummary.html")
     try:

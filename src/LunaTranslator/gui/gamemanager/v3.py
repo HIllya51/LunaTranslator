@@ -62,7 +62,9 @@ from gui.fluent.icons import (
     ICON_LIBRARY,
     ICON_RECENT,
     ICON_LIST,
+    ICON_BOOK,
 )
+from gui.setting.setting_year import yearsummary
 
 
 # ---- 模块常量（预览列表项数据角色 + 侧边栏项数据角色，依次编号）----
@@ -1200,6 +1202,15 @@ class _gridpage(QWidget):
             titlebar, ICON_SETTINGS, "设置")
         self.gearbtn.clicked.connect(self.toggle_settings_panel)
         titlebar.addTrailingWidget(self.gearbtn)
+        # 书本：年度总结页（齿轮右边），点击切到覆盖整个内容区的总结页，
+        # 再次点击切回。addTrailingWidget 是插到最小化按钮之前，后加的
+        # 在更右——书本须在齿轮之后加入。仅年初 1 月 1~7 日显示
+        self.bookbtn = create_fluent_caption_button(
+            titlebar, ICON_BOOK, _TR("年度总结"))
+        self.bookbtn.clicked.connect(self.ref.toggle_yearsummary)
+        self.bookbtn.setVisible(time.localtime().tm_mon == 1
+                                and time.localtime().tm_mday <= 7)
+        titlebar.addTrailingWidget(self.bookbtn)
 
     def _sync_gear_state(self):
         """齿轮按钮的开关态与设置面板显隐同步（实心=开）。"""
@@ -2487,7 +2498,11 @@ class dialog_savedgame_v3(QWidget):
         self._sync_titlebar_pagecontrols()
         # 布局：侧边栏 | 内容。内容区四边 0 边距——页卡与侧边栏右缘、
         # 标题栏下沿、窗口右/下框完全重合（同设置窗口的满铺页卡）
-        lay = QHBoxLayout(self)
+        # 全幅栈（标题栏以下整个区域）：第 0 页 = 侧栏+内容区（原布局），
+        # 第 1 页 = 年度总结。年度总结要覆盖侧栏，不能只往 self.stack
+        # 加页（self.stack 只覆盖侧栏右侧的内容区）
+        _page0 = QWidget()
+        lay = QHBoxLayout(_page0)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
         lay.addWidget(navcontainer)
@@ -2496,6 +2511,11 @@ class dialog_savedgame_v3(QWidget):
         bodylay.setContentsMargins(0, 0, 0, 0)
         bodylay.addWidget(self.stack, 1)
         lay.addWidget(body, 1)
+        self._fullstack = QStackedWidget(self)
+        self._fullstack.addWidget(_page0)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.addWidget(self._fullstack)
         self.setObjectName("NOBORDER")
 
         for i, tag in enumerate(savegametaged):
@@ -2568,6 +2588,30 @@ class dialog_savedgame_v3(QWidget):
         self._settingspage = page
         self.stack.addWidget(page)
         self.stack.setCurrentWidget(page)
+
+    def toggle_yearsummary(self):
+        """年度总结：覆盖标题栏以下整个内容区（stack 页）。再次点击切回
+        进入前的页面。首次打开才汇总游戏时长并生成 value.js。"""
+        fs = self._fullstack
+        if fs.currentIndex() == 1:
+            fs.setCurrentIndex(0)
+        else:
+            if getattr(self, "_yearsummarypage", None) is None:
+                page = FluentPageCard()
+                _host = QVBoxLayout(page)
+                _host.setContentsMargins(0, 0, 0, 0)
+                yearsummary(self, _host)
+                self._yearsummarypage = page
+                fs.addWidget(page)
+            fs.setCurrentIndex(1)
+        self._sync_book_state()
+
+    def _sync_book_state(self, *_):
+        gp = self.gridpage
+        if not hasattr(gp, "bookbtn"):
+            return
+        on = self._fullstack.currentIndex() == 1
+        gp.bookbtn.update()
 
     def _toggle_nav(self):
         # 折叠状态由 navigationExpandedChanged 信号统一持久化
