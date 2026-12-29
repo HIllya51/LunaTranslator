@@ -1,4 +1,4 @@
-import os
+import os, importlib
 from myutils.config import globalconfig
 import requests, zipfile, gobject
 from gui.usefulwidget import VisLFormLayout, getboxlayout, LinkLabel, GroupCardWidget
@@ -244,3 +244,117 @@ class resourcewidget2(GroupCardWidget):
         self.downloadprogress = downloadprogress
 
         formLayout.setRowVisible(3, False)
+
+
+class jiebadownloadwidget(GroupCardWidget):
+    """jieba + pypinyin 资源包（中文分词/注音）：一个 zip 解压到
+    userconfig 即可 import（sys.path 已含）。解压后无需重启，分词器按需
+    实例化。已安装时隐藏下载按钮。"""
+
+    installsucc = pyqtSignal(bool, str)
+
+    @property
+    def oldlink(self):
+        return dynamiclink("Resource/otherresource/jiebapinyin")
+
+    oldlinkfnname = "jiebapinyin.zip"
+
+    @staticmethod
+    def installed():
+        try:
+            import jieba  # noqa: F401
+            import pypinyin  # noqa: F401
+
+            return True
+        except Exception:
+            return False
+
+    def _installsucc(self, succ, failreason):
+        self.formLayout.setRowVisible(2, False)
+        self.btninstall.setVisible(not succ)
+        self.btninstall.setEnabled(True)
+        if succ:
+            ExMessageBox.information(self, _TR("成功"), _TR("添加成功"))
+        else:
+            ExMessageBox.critical(self, _TR("添加失败"), _TR("错误") + "\n" + failreason)
+
+    def downloadofficial(self):
+        url = self.oldlink
+        file_size = 0
+        req = requests.get(url, stream=True, proxies=getproxy())
+        size = int(req.headers["Content-Length"])
+        szstr = format_bytes(size)
+        target = gobject.gettempdir(self.oldlinkfnname)
+        with open(target, "wb") as ff:
+            for _ in req.iter_content(chunk_size=1024 * 32):
+                ff.write(_)
+                file_size += len(_)
+                prg = int(10000 * file_size / size)
+                self.progresssetval.emit(
+                    _TR("{}/{}_进度_{:0.2f}%").format(
+                        format_bytes(file_size), szstr, prg / 100
+                    ),
+                    prg,
+                )
+        if file_size != size:
+            raise Exception()
+        self.progresssetval.emit(_TR("正在解压"), 10000)
+        # 解压到 userconfig（zip 内是 jieba/ 与 pypinyin/ 两个顶层包目录）
+        with zipfile.ZipFile(target) as ff:
+            ff.extractall(gobject.thisuserconfig)
+        importlib.invalidate_caches()
+        if not self.installed():
+            raise Exception(_TR("解压后未能加载") + " jieba/pypinyin")
+
+    @threader
+    def downloadxSafe(self, url):
+        try:
+            self.progresssetval.emit("……", 0)
+            self.downloadofficial()
+            self.installsucc.emit(True, "")
+        except Exception as e:
+            self.installsucc.emit(False, stringfyerror(e))
+
+    def downloadauto(self):
+        self.downloadxSafe(self.oldlink)
+        self.btninstall.setEnabled(False)
+        self.formLayout.setRowVisible(2, True)
+
+    def progresssetval_(self, text, val):
+        self.downloadprogress.setValue(val)
+        self.downloadprogress.setFormat(text)
+
+    progresssetval = pyqtSignal(str, int)
+
+    def __init__(self, *argc, **kw):
+        super().__init__(*argc, **kw)
+        self.installsucc.connect(self._installsucc)
+        formLayout = VisLFormLayout(self.contentWidget())
+        self.formLayout = formLayout
+        btninstall = LPushButton("下载")
+        btninstall.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
+        if self.installed():
+            btninstall.setVisible(False)
+        self.btninstall = btninstall
+        btninstall.clicked.connect(self.downloadauto)
+        formLayout.addRow(
+            "jieba",
+            getboxlayout(
+                [
+                    LinkLabel(makehtml(self.oldlink, self.oldlinkfnname)),
+                    "",
+                    btninstall,
+                ]
+            ),
+        )
+        downloadprogress = QProgressBar()
+        downloadprogress.setRange(0, 10000)
+        downloadprogress.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
+        formLayout.addRow(downloadprogress)
+        self.progresssetval.connect(self.progresssetval_)
+        self.downloadprogress = downloadprogress
+        formLayout.setRowVisible(2, False)

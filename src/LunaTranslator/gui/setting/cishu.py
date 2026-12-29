@@ -2,13 +2,13 @@ from qtsymbols import *
 import functools, os, uuid, shutil, copy
 import gobject
 from myutils.utils import splitocrtypes, dynamiccishuname, selectdebugfile, cishuexits
-from myutils.config import globalconfig, _TR
+from myutils.config import globalconfig, _TR, getlanguse
+from language import Languages
 from myutils.wrapper import Singleton
 from gui.inputdialog import autoinitdialog_items, autoinitdialog
-from gui.rcdownload import resourcewidget, resourcewidget2
+from gui.rcdownload import resourcewidget, resourcewidget2, jiebadownloadwidget
 from gui.usefulwidget import (
     GroupCardWidget,
-    VisLFormLayout,
     makescrollgrid,
     D_getsimpleswitch,
     listediter,
@@ -303,49 +303,68 @@ def initinternal(self, names):
     return cishugrid
 
 
-def clickcallback(l: list, lay: VisLFormLayout, checked):
-    if not l:
-        l.append(0)
-        lay.addRow(resourcewidget())
-        return
-
-    lay.setRowVisible(1, checked)
-
-
 def fenciqisettings(self):
+    """分词器卡：与下方辞书网格同一套 automakegrid 行式布局——每行
+    [名称, (设置齿轮), 下载图标, "", ""]。Mecab 有设置；jieba（仅非中文
+    界面显示，服务中文分词/注音）无设置只有下载。下载图标 checkable，
+    展开卡内对应的资源下载面板（初始隐藏，互不影响）。"""
     box = GroupCardWidget("分词器", parent=self)
-    lay = VisLFormLayout(box.contentWidget())
-    # 表单边距归零：内容与标题对齐在卡片统一的 12px 内边距上
+    lay = QVBoxLayout(box.contentWidget())
     lay.setContentsMargins(0, 0, 0, 0)
-    box.setContentLayout(lay)
-    l1 = QHBoxLayout()
+    lay.setSpacing(8)
+    grid = []
 
-    lay.addRow(l1)
-    l1.addWidget(QLabel("Mecab"))
+    def _dlrow(label, panel, gear=None):
+        dlbtn = IconButton(
+            icon="fa.download",
+            checkable=True,
+            checkablechangecolor=False,
+            tips="资源下载",
+        )
+        # 与辞书行同形：[名称, (设置), 下载, "", ""]。名称用 small label
+        # （Fixed 宽）让图标紧跟其后
+        label = getsmalllabel(label)
+        row = [label] if gear is None else [label, gear]
+        row += [dlbtn, "", ""]
+        # 下载图标展开/收起本行对应的资源面板（首次展开才构建）
+        state = {}
+
+        def _(checked):
+            w = state.get("w")
+            if checked and w is None:
+                w = state["w"] = panel()
+                lay.addWidget(w)
+            if w is not None:
+                w.setVisible(checked)
+        dlbtn.clicked.connect(_)
+        return row
+
     items = autoinitdialog_items(globalconfig["hirasetting"]["mecab"])
-    _3 = D_getIconButton(
-        callback=functools.partial(
-            autoinitdialog,
+
+    def __mecab():
+        autoinitdialog(
             self,
             globalconfig["hirasetting"]["mecab"]["args"],
             "Mecab",
             800,
             items,
             callback=gobject.base.startmecab,
-        ),
-    )
-    l1.addWidget(_3())
-    # 下载图标紧跟设置按钮右边（同 MDict）：点击展开/收起资源下载面板
-    dlbtn = IconButton(
-        icon="fa.download",
-        checkable=True,
-        checkablechangecolor=False,
-        tips="资源下载",
-    )
-    reflist = []
-    dlbtn.clicked.connect(functools.partial(clickcallback, reflist, lay))
-    l1.addWidget(dlbtn)
-    l1.addStretch(1)
+        )
+
+    # 同一行并排，列结构与辞书网格一致：每个条目占 5 格
+    # [名称, (设置), 下载, "", ""]，不足 3 个条目时尾部用 "" 补满 15 格
+    # （与辞书末行补空的做法相同），列宽按内容、剩余宽度归尾列
+    line = _dlrow("Mecab", resourcewidget, D_getIconButton(callback=__mecab))
+    if getlanguse() not in (Languages.Chinese, Languages.TradChinese):
+        line += _dlrow("jieba", jiebadownloadwidget)
+    line += [""] * (15 - len(line))
+    gridw = QWidget()
+    g = QGridLayout(gridw)
+    # 辞书网格在页面卡里（外层左右 16 边距）；本卡自带 12 内边距，
+    # 网格再补 9 对齐到同一视觉边距（实测首列 x 与辞书网格一致）
+    g.setContentsMargins(9, 0, 9, 0)
+    lay.addWidget(gridw)
+    automakegrid(g, [line])
     return box
 
 
