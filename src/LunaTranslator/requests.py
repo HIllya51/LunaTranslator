@@ -194,6 +194,8 @@ class Requester_common:
         cookie = {}
         for _c in cookies:
             _idx = _c.find("=")
+            if _idx == -1:
+                continue
             cookie[_c[:_idx]] = _c[_idx + 1 :]
         return cookie
 
@@ -241,26 +243,26 @@ class _Functions:
     @staticmethod
     def _parseurl(url: str, param):
         url = url.lstrip()
-        scheme, server, path, query, frag = urlsplit(url)
+        try:
+            parts = urlsplit(url)
+            host = parts.hostname
+            port = parts.port
+        except ValueError:
+            raise exceptions.RequestException("invalid url " + url)
+        scheme, path, query, frag = parts.scheme, parts.path, parts.query, parts.fragment
         path = quote(path, safe=":/=%")
         if scheme not in ["https", "http"]:
             raise exceptions.RequestException(
                 "unknown scheme {} for invalid url {}".format(scheme, url)
             )
-        original_host = server
-        spl = server.split(":")
-        if len(spl) == 2:
-            server = spl[0]
-            port = int(spl[1])
-        elif len(spl) == 1:
-            spl[0]
-            if scheme == "https":
-                port = 443
-            else:
-                port = 80
-        else:
+        original_host = parts.netloc
+        if not host:
             raise exceptions.RequestException("invalid url " + url)
-        query = urlencode(parse_qsl(query), doseq=True)
+        # WinHttpConnect requires bracketed IPv6 literals.
+        server = f"[{host}]" if ":" in host else host
+        if port is None:
+            port = 443 if scheme == "https" else 80
+        query = urlencode(parse_qsl(query, keep_blank_values=True), doseq=True)
         if param:
             param = _Functions._encode_params(param)
             query += ("&" if query else "") + param
