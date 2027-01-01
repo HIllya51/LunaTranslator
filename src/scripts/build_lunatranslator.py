@@ -405,8 +405,12 @@ if __name__ == "__main__":
         shutil.rmtree(os.path.join(os.path.dirname(py37Path), "Lib\\test"))
         shutil.rmtree(os.path.join(os.path.dirname(py37Path), "Lib\\unittest"))
         # 放弃，3.8需要安装KB2533623才能运行，3.7用不着。
+        # 必须检查退出码：collectpyruntime 崩溃时 pyrt/runtime 不会产出，
+        # 后续 collectall 的 copycheck 静默跳过，会打出一个没有 Python
+        # 运行时的残缺包（曾因源码里出现 3.8+ 语法在 py3.7 下崩掉）
         subprocess.run(
-            f"{py37Path} {os.path.join(rootthisfiledir,'collectpyruntime.py')} {target}"
+            f"{py37Path} {os.path.join(rootthisfiledir,'collectpyruntime.py')} {target}",
+            check=True,
         )
     elif sys.argv[1] == "merge":
         arch = sys.argv[2]
@@ -437,8 +441,10 @@ if __name__ == "__main__":
         )
 
         os.system(f"python {os.path.join(rootthisfiledir,'getllamacppinfo.py')}")
-        os.system(
-            f"python {os.path.join(rootthisfiledir,'collectall.py')} {arch} {target}"
+        # 同上：collectall 失败必须让 job 失败，不能产出残包
+        subprocess.run(
+            f"python {os.path.join(rootthisfiledir,'collectall.py')} {arch} {target}",
+            check=True,
         )
     elif sys.argv[1] == "exedlls":
         os.makedirs("../collect")

@@ -306,6 +306,16 @@ def _wordcount_thisyear(db):
     return total, months
 
 
+def _month_top_covers(month_uid_time):
+    """某月各游戏按当月时长降序 -> [(uid, 秒, 封面)]，跳过无封面的。"""
+    out = []
+    for u, t in sorted(month_uid_time.items(), key=lambda x: -x[1]):
+        img = getuidimage(u)
+        if img:
+            out.append((u, t, img))
+    return out
+
+
 def _label_counts(labels):
     """{label: [img,...]} -> [{name, count}]，按出现次数降序。"""
     out = []
@@ -368,8 +378,7 @@ def yearsummary(self, basel: QHBoxLayout):
         top_month={
             str(m): [
                 dict(title=_game_title(u), image=img, hours=round(t / 3600, 1))
-                for u, t in sorted(v.items(), key=lambda x: -x[1])
-                if (img := getuidimage(u))
+                for u, t, img in _month_top_covers(v)
             ][:4]
             for m, v in everymonth_uid_time.items()
         },
