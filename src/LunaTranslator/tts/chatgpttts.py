@@ -37,6 +37,40 @@ def _sse_events(response):
         yield event, "\n".join(lines)
 
 
+def _pcm_params(headers, request, moss_raw):
+    # MOSS Playground uses 48 kHz mono PCM16 for raw streams without headers.
+    params = {}
+    for item in headers.get("Content-Type", "").split(";")[1:]:
+        key, _, value = item.partition("=")
+        params[key.strip().lower().replace("-", "_")] = value.strip().strip('"')
+
+    def number(*values):
+        for value in values:
+            if value and str(value).isdigit() and int(value) > 0:
+                return int(value)
+
+    if number(headers.get("X-Bit-Depth"), params.get("bit_depth"), 16) != 16:
+        raise ValueError("TTS playback requires 16-bit PCM")
+    return {
+        "sample_rate": number(
+            headers.get("X-Sample-Rate"),
+            headers.get("X-Audio-Sample-Rate"),
+            headers.get("X-PCM-Sample-Rate"),
+            params.get("rate"),
+            params.get("sample_rate"),
+            request.get("sample_rate"),
+            48000 if moss_raw else 24000,
+        ),
+        "channels": number(
+            headers.get("X-Channels"),
+            headers.get("X-Audio-Channels"),
+            headers.get("X-PCM-Channels"),
+            params.get("channels"),
+            1,
+        ),
+    }
+
+
 def _sse_audio(response, pcm):
     received = False
     for event, payload in _sse_events(response):
@@ -53,11 +87,12 @@ def _sse_audio(response, pcm):
             raise ValueError(error)
         if kind in ("speech.audio.done", "speech.done", "audio.done", "done"):
             break
-        if not received:
-            for key in pcm:
-                value = obj.get(key)
-                if value:
-                    pcm[key] = int(value)
+        if pcm and not received:
+            for info in (obj, obj.get("audio"), obj.get("audio_format")):
+                if isinstance(info, dict):
+                    for key in pcm:
+                        if info.get(key):
+                            pcm[key] = int(info[key])
         if kind not in ("", "message", "speech.audio.delta", "audio.delta", "audio"):
             continue
         audio = (
@@ -101,6 +136,17 @@ def _pcm_audio(chunks, pcm):
 
 class TTS(TTSbase):
     arg_support_pitch = False
+
+    def ttscachekey(self, content, voice, param):
+        # Custom voice_id and transport settings can change independently of voice.
+        settings = tuple(
+            (item["key"], str(item.get("value")))
+            for item in self.config.get("customparams") or []
+            if item.get("key") in (
+                "voice_id", "stream", "stream_format", "response_format", "sample_rate"
+            )
+        )
+        return super().ttscachekey(content, voice, param), self.config["model"], settings
 
     def getvoicelist(self):
         voice = self.config["voice_list"]
@@ -152,13 +198,14 @@ class TTS(TTSbase):
         json_data.update(extrabody)
         url = apitype.finalurl("/audio/speech")
         moss = urlsplit(url).hostname == "api.moss.cn"
-        if moss and (json_data.get("stream") or json_data.get("stream_format") == "sse"):
+        if moss and json_data.get("stream", json_data.get("stream_format") in ("sse", "audio")):
             # https://platform.moss.cn/docs/reference/speech
             json_data.setdefault("voice_id", json_data.pop("voice"))
             if "speed" not in extrabody:
                 json_data.pop("speed")
             json_data.setdefault("stream", True)
             json_data.setdefault("response_format", "pcm")
+            json_data.setdefault("stream_format", "sse")
         if json_data.get("stream_format") == "sse":
             headers["Accept"] = "text/event-stream"
         headers.update(extraheader)
@@ -176,7 +223,9 @@ class TTS(TTSbase):
             moss
             and json_data.get("stream")
             and fmt == "pcm"
-            and content_type in ("audio/pcm", "audio/x-pcm", "application/octet-stream")
+            and content_type in (
+                "audio/pcm", "audio/x-pcm", "application/pcm", "application/octet-stream"
+            )
         )
         if not sse and not raw_pcm:
             return response
@@ -184,20 +233,7 @@ class TTS(TTSbase):
         if fmt != "pcm":
             mime = {"mp3": "audio/mpeg", "opus": "audio/ogg"}.get(fmt, "audio/" + fmt)
             return TTSResult(_sse_audio(response, {}), mime)
-        pcm = {
-            "sample_rate": int(
-                response.headers.get("X-Audio-Sample-Rate")
-                or response.headers.get("X-PCM-Sample-Rate")
-                or response.headers.get("X-Sample-Rate")
-                or json_data.get("sample_rate")
-                or 24000
-            ),
-            "channels": int(
-                response.headers.get("X-Audio-Channels")
-                or response.headers.get("X-PCM-Channels")
-                or 1
-            ),
-        }
+        pcm = _pcm_params(response.headers, json_data, raw_pcm)
         chunks = _sse_audio(response, pcm) if sse else response.iter_content(None)
         return TTSResult(_pcm_audio(chunks, pcm))
 
