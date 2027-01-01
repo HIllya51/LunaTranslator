@@ -198,25 +198,50 @@ class TTS(TTSbase):
         json_data.update(extrabody)
         url = apitype.finalurl("/audio/speech")
         moss = urlsplit(url).hostname == "api.moss.cn"
-        if moss and json_data.get("stream", json_data.get("stream_format") in ("sse", "audio")):
-            # https://platform.moss.cn/docs/reference/speech
+        if moss:
+            # https://platform.moss.cn/docs/scenarios/single-voice
             json_data.setdefault("voice_id", json_data.pop("voice"))
             if "speed" not in extrabody:
                 json_data.pop("speed")
-            json_data.setdefault("stream", True)
-            json_data.setdefault("response_format", "pcm")
-            json_data.setdefault("stream_format", "sse")
+            stream = json_data.get("stream", False)
+            if isinstance(stream, str):
+                stream = stream.strip().lower() == "true"
+            if stream:
+                json_data["stream"] = True
+                json_data["response_format"] = "pcm"
+                json_data.setdefault("stream_format", "sse")
+                json_data.pop("delivery_method", None)
+                json_data.pop("sample_rate", None)
+            else:
+                # Treat false and omitted identically, even with old SSE settings.
+                json_data.pop("stream", None)
+                json_data.pop("stream_format", None)
+                json_data["delivery_method"] = "audio"
+                if json_data.get("response_format") in (None, "", "pcm"):
+                    json_data["response_format"] = "mp3"
         if json_data.get("stream_format") == "sse":
             headers["Accept"] = "text/event-stream"
         headers.update(extraheader)
+        buffered = moss and not json_data.get("stream")
+        if buffered:
+            for name in list(headers):
+                if name.lower() == "accept" and "text/event-stream" in str(headers[name]).lower():
+                    del headers[name]
         response = self.proxysession.post(
             url,
             headers=headers,
             json=json_data,
-            stream=True,
+            stream=not buffered,
         )
         content_type = response.headers.get("Content-Type", "")
         content_type = content_type.split(";")[0].strip().lower()
+        if buffered:
+            response.raise_for_status()
+            if not response.content:
+                raise ValueError("MOSS returned empty audio")
+            if content_type.startswith("text/") or "json" in content_type:
+                raise ValueError("Expected MOSS audio, received " + content_type)
+            return response
         sse = content_type == "text/event-stream"
         fmt = json_data.get("response_format", "mp3")
         raw_pcm = (
