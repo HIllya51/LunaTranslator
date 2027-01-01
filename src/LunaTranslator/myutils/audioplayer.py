@@ -2,6 +2,7 @@ import time
 from traceback import print_exc
 from myutils.config import globalconfig
 from myutils.wrapper import threader
+from myutils.pcm import PCMStreamHeader
 import threading, types
 import NativeUtils
 
@@ -9,22 +10,41 @@ import NativeUtils
 class playonce:
     @threader
     def ___push_data_thread(self, data: "types.GeneratorType[bytes]", volume):
-        for i, d in enumerate(data):
-            if i == 0:
-                self.handle = NativeUtils.bass_stream_handle_create(d, len(d))
-                if not NativeUtils.bass_handle_play(self.handle, volume):
+        push = NativeUtils.bass_stream_push_data
+        try:
+            first = next(data, None)
+            if not first or self.cancelled:
+                return
+            if isinstance(first, PCMStreamHeader):
+                push = NativeUtils.bass_pcm_push
+                self.handle = NativeUtils.bass_pcm_create(first.rate, first.channels)
+                chunk = next(data, None)
+                if not chunk or not push(self.handle, chunk, len(chunk)):
                     return
-                self.idle = False
-            elif not NativeUtils.bass_stream_push_data(self.handle, d, len(d)):
-                break
-        NativeUtils.bass_stream_push_data(self.handle, None, 0)
+            else:
+                self.handle = NativeUtils.bass_stream_handle_create(first, len(first))
+            if self.cancelled or not NativeUtils.bass_handle_play(self.handle, volume):
+                return
+            self.idle = False
+            for chunk in data:
+                if self.cancelled or not push(self.handle, chunk, len(chunk)):
+                    break
+        finally:
+            if self.handle:
+                push(self.handle, None, 0)
+            self.idle = False
 
     def __init__(self, fileormem, volume) -> None:
         self.handle = 0
         self.idle = True
+        self.cancelled = False
         self.__play(fileormem, volume)
 
     def __del__(self):
+        self.stop()
+
+    def stop(self):
+        self.cancelled = True
         _ = self.handle
         self.handle = 0
         NativeUtils.bass_handle_free(_)
@@ -39,7 +59,7 @@ class playonce:
             self.handle = NativeUtils.bass_handle_create(
                 data, len(data), isinstance(data, bytes)
             )
-            if not NativeUtils.bass_handle_play(self.handle, volume):
+            if self.cancelled or not NativeUtils.bass_handle_play(self.handle, volume):
                 return
             self.idle = False
         elif isinstance(data, types.GeneratorType):
@@ -104,12 +124,16 @@ class series_audioplayer:
                 _playonce = playonce(binary, volume)
                 while _playonce.idle and not self.tasks:
                     time.sleep(0.1)
+                if _playonce.idle:
+                    _playonce.stop()
+                    continue
                 while _playonce.isplaying:
                     time.sleep(0.1)
                     if self.tasks and not (
                         globalconfig.get("ttsnointerrupt", False)
                         and (not self.tasks[-1])
                     ):
+                        _playonce.stop()
                         break
                 else:
                     if self.playovercallback:

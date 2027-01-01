@@ -1447,6 +1447,12 @@ bass_stream_handle_create.restype = HSTREAM
 bass_stream_push_data = utilsdll.bass_stream_push_data
 bass_stream_push_data.argtypes = HSTREAM, c_void_p, c_size_t
 bass_stream_push_data.restype = c_bool
+bass_pcm_create = utilsdll.bass_pcm_create
+bass_pcm_create.argtypes = DWORD, DWORD
+bass_pcm_create.restype = HSTREAM
+bass_pcm_push = utilsdll.bass_pcm_push
+bass_pcm_push.argtypes = HSTREAM, c_void_p, DWORD
+bass_pcm_push.restype = c_bool
 
 _SearchDllPath = utilsdll.SearchDllPath
 SearchDllPathCB = CFUNCTYPE(None, LPCWSTR)

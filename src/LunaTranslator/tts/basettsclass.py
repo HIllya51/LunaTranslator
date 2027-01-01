@@ -8,6 +8,7 @@ from myutils.commonbase import commonbase
 from requests import Response
 import types
 from myutils.mimehelper import query_mime
+from myutils.pcm import PCMStreamHeader
 
 
 class TTSResult:
@@ -35,7 +36,10 @@ class TTSResult:
     def receive_all(self):
         _ = self.data
         if isinstance(_, types.GeneratorType):
-            return b"".join(_)
+            # The generator caches the complete audio, including final WAV sizes.
+            for chunk in _:
+                pass
+            return self.data
         return _
 
     def _make_generater(self, data: types.GeneratorType):
@@ -44,6 +48,15 @@ class TTSResult:
         needcl = not self.__content_length
         try:
             for _ in data:
+                if isinstance(_, PCMStreamHeader):
+                    wav = bytearray(_)
+                    yield _
+                    for chunk in data:
+                        wav.extend(chunk)
+                        yield chunk
+                    self.__data = _.finalize(wav)
+                    self.__content_length = len(wav)
+                    return
                 yield _
                 self.__data += _
                 __ += len(_)

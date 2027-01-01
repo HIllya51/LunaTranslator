@@ -64,6 +64,16 @@ DECLARE_API HSTREAM bass_handle_create(const void *data, size_t size, bool isbyt
     else
         return BASS_StreamCreateFile(BASS_FILE_NAME, static_cast<LPCWSTR>(data), 0, 0, 0);
 }
+// Raw signed 16-bit PCM has no file header or known length.
+DECLARE_API HSTREAM bass_pcm_create(DWORD rate, DWORD channels)
+{
+    bass_init();
+    return BASS_StreamCreate(rate, channels, 0, STREAMPROC_PUSH, nullptr);
+}
+DECLARE_API bool bass_pcm_push(HSTREAM hs, const void *data, DWORD size)
+{
+    return BASS_StreamPutData(hs, data, data ? size : BASS_STREAMPROC_END) != (DWORD)-1;
+}
 struct stream_user_data
 {
     static inline std::map<HSTREAM, stream_user_data *> mapdata;
