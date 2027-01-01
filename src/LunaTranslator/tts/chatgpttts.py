@@ -1,7 +1,9 @@
-from tts.basettsclass import TTSbase, SpeechParam
+from tts.basettsclass import TTSbase, SpeechParam, TTSResult
+from myutils.pcm import PCMStreamHeader
 from myutils.utils import APIType, common_list_models
 from myutils.proxy import getproxy
-import base64, ctypes
+import base64, ctypes, json
+from urllib.parse import urlsplit
 from gui.customparams import getcustombodyheaders, customparams
 
 
@@ -12,6 +14,89 @@ def list_models(typename, regist):
         regist["SECRET_KEY"]().split("|")[0],
         checkend="/audio/speech",
     )
+
+
+def _sse_events(response):
+    # Both WinHTTP and libcurl yield immediately when chunk_size is None.
+    event = ""
+    lines = []
+    for raw in response.iter_lines(chunk_size=None):
+        line = raw.decode("utf-8-sig")
+        if not line:
+            if lines:
+                yield event, "\n".join(lines)
+            event = ""
+            lines = []
+            continue
+        field, _, value = line.partition(":")
+        if field == "event":
+            event = value.strip()
+        elif field == "data":
+            lines.append(value.lstrip(" "))
+    if lines:
+        yield event, "\n".join(lines)
+
+
+def _sse_audio(response, pcm):
+    received = False
+    for event, payload in _sse_events(response):
+        if payload.strip() == "[DONE]":
+            break
+        if not payload.strip() or event == "ping":
+            continue
+        obj = json.loads(payload)
+        kind = obj.get("type") or event
+        if kind in ("error", "speech.error", "speech.failed") or obj.get("error"):
+            error = obj.get("error") or obj
+            if isinstance(error, dict):
+                error = error.get("message") or error.get("code") or "TTS stream failed"
+            raise ValueError(error)
+        if kind in ("speech.audio.done", "speech.done", "audio.done", "done"):
+            break
+        if not received:
+            for key in pcm:
+                value = obj.get(key)
+                if value:
+                    pcm[key] = int(value)
+        if kind not in ("", "message", "speech.audio.delta", "audio.delta", "audio"):
+            continue
+        audio = (
+            obj.get("audio")
+            or obj.get("delta")
+            or obj.get("audio_base64")
+            or obj.get("audio_data")
+            or obj.get("data")
+        )
+        if isinstance(audio, dict):
+            audio = audio.get("data") or audio.get("audio") or audio.get("delta")
+        if not audio:
+            continue
+        chunk = base64.b64decode(audio.strip(), validate=True)
+        if chunk:
+            received = True
+            yield chunk
+    if not received:
+        raise ValueError("No audio in TTS event stream")
+
+
+def _pcm_audio(chunks, pcm):
+    started = False
+    header = None
+    pending = b""
+    for chunk in chunks:
+        if header is None:
+            header = PCMStreamHeader(pcm["sample_rate"], pcm["channels"])
+            frame = header.channels * 2
+        chunk = pending + chunk
+        end = len(chunk) - len(chunk) % frame
+        pending = chunk[end:]
+        if end:
+            if not started:
+                yield header
+                started = True
+            yield chunk[:end]
+    if pending or not started:
+        raise ValueError("Incomplete PCM audio stream")
 
 
 class TTS(TTSbase):
@@ -64,15 +149,57 @@ class TTS(TTSbase):
         }
 
         headers = self.createheaders(apitype)
-        headers.update(extraheader)
         json_data.update(extrabody)
+        url = apitype.finalurl("/audio/speech")
+        moss = urlsplit(url).hostname == "api.moss.cn"
+        if moss and (json_data.get("stream") or json_data.get("stream_format") == "sse"):
+            # https://platform.moss.cn/docs/reference/speech
+            json_data.setdefault("voice_id", json_data.pop("voice"))
+            if "speed" not in extrabody:
+                json_data.pop("speed")
+            json_data.setdefault("stream", True)
+            json_data.setdefault("response_format", "pcm")
+        if json_data.get("stream_format") == "sse":
+            headers["Accept"] = "text/event-stream"
+        headers.update(extraheader)
         response = self.proxysession.post(
-            apitype.finalurl("/audio/speech"),
+            url,
             headers=headers,
             json=json_data,
             stream=True,
         )
-        return response
+        content_type = response.headers.get("Content-Type", "")
+        content_type = content_type.split(";")[0].strip().lower()
+        sse = content_type == "text/event-stream"
+        fmt = json_data.get("response_format", "mp3")
+        raw_pcm = (
+            moss
+            and json_data.get("stream")
+            and fmt == "pcm"
+            and content_type in ("audio/pcm", "audio/x-pcm", "application/octet-stream")
+        )
+        if not sse and not raw_pcm:
+            return response
+        response.raise_for_status()
+        if fmt != "pcm":
+            mime = {"mp3": "audio/mpeg", "opus": "audio/ogg"}.get(fmt, "audio/" + fmt)
+            return TTSResult(_sse_audio(response, {}), mime)
+        pcm = {
+            "sample_rate": int(
+                response.headers.get("X-Audio-Sample-Rate")
+                or response.headers.get("X-PCM-Sample-Rate")
+                or response.headers.get("X-Sample-Rate")
+                or json_data.get("sample_rate")
+                or 24000
+            ),
+            "channels": int(
+                response.headers.get("X-Audio-Channels")
+                or response.headers.get("X-PCM-Channels")
+                or 1
+            ),
+        }
+        chunks = _sse_audio(response, pcm) if sse else response.iter_content(None)
+        return TTSResult(_pcm_audio(chunks, pcm))
 
     def request_gemini(
         self, apitype: APIType, content, voice, speed, extrabody, extraheader
