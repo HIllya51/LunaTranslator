@@ -1004,14 +1004,19 @@ class _gamelistnav(FluentNavTree):
             return
         super().mouseMoveEvent(e)
 
+    def _accepts_drop(self, e):
+        """侧栏接受的拖拽：自身拖出的 lunamove:（列表/子项排序），或
+        网格图表拖出的 lunamovegame:（把游戏拖到另一个列表）。"""
+        return e.mimeData().text().startswith(("lunanavmove:", "lunamovegame:"))
+
     def dragEnterEvent(self, e):
-        if e.mimeData().text().startswith("lunanavmove:"):
+        if self._accepts_drop(e):
             e.acceptProposedAction()
         else:
             e.ignore()
 
     def dragMoveEvent(self, e):
-        if e.mimeData().text().startswith("lunanavmove:"):
+        if self._accepts_drop(e):
             e.acceptProposedAction()
         else:
             e.ignore()
@@ -1035,7 +1040,38 @@ class _gamelistnav(FluentNavTree):
         return cands
 
     def dropEvent(self, e):
-        if not e.mimeData().text().startswith("lunanavmove:"):
+        txt = e.mimeData().text()
+        if txt.startswith("lunamovegame:"):
+            # 网格图表拖到侧栏：源 = 网格当前列表（reftagid），目标 = 落点
+            # 所在的列表（主项或其子项）。复用 _navmove（跨列表复制）
+            uid = txt.split(":", 1)[1]
+            src_tag = self.ref.gridpage.reftagid  # None = 所有游戏，合法源
+            pos = eventpos(e)
+            item = self.itemAt(pos)
+            if item is None:
+                e.ignore()
+                return
+            # 落在子项上 -> 取其所属列表；落在主项上 -> 该列表
+            dst_item = item.parent() if item.parent() is not None else item
+            dst_tag = dst_item.data(0, TAGID_ROLE)
+            if dst_tag == 1:
+                e.ignore()  # 最近游戏是动态列表，不可拖入
+                return
+            if dst_tag == src_tag:
+                e.ignore()  # 同列表：网格内拖动已处理排序
+                return
+            e.acceptProposedAction()
+            # 落在子项上：插到该子项前/后（按上下半）；落在主项上：末尾
+            if item is dst_item:
+                dst_idx = dst_item.childCount()
+            else:
+                base = dst_item.indexOfChild(item)
+                below = pos.y() > self.visualRect(
+                    self.indexFromItem(item)).center().y()
+                dst_idx = base + 1 if below else base
+            self.ref._navmove(uid, src_tag, dst_tag, dst_idx)
+            return
+        if not txt.startswith("lunanavmove:"):
             e.ignore()
             return
         src = self._dragitem
